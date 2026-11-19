@@ -12,11 +12,16 @@ from app.models.base import (
     ProgramItem,
     UserTaskProgress,
     Submission,
+    File as FileModel,
     UserProgress,
     Material,
     UserMaterialProgress,
 )
-from app.schemas.submissions import SubmitAssignmentSchema, ReviewSubmissionSchema
+from app.schemas.submissions import (
+    ReviewSubmissionSchema,
+    SubmitAssignmentSchema,
+    SubmitSubmissionSchema,
+)
 
 router = APIRouter(prefix="", tags=["Сдача и проверка заданий"])
 
@@ -104,10 +109,24 @@ def submit_assignment(
         status="on_review",
         content=payload.content,
         link=payload.link,
-        file_key=payload.file_key,
+        file_key=payload.file_key or (payload.file_keys[0] if payload.file_keys else None),
         created_at=now,
     )
     db.add(submission)
+    file_keys = list(dict.fromkeys(payload.file_keys or ([payload.file_key] if payload.file_key else [])))
+    if file_keys:
+        uploaded_file = (
+            db.query(FileModel)
+            .filter(
+                FileModel.object_key.in_(file_keys),
+                FileModel.uploaded_by == current_user.id,
+                FileModel.status == "uploaded",
+            )
+            .all()
+        )
+        for file in uploaded_file:
+            file.entity_type = "submission"
+            file.entity_id = submission.id
 
     # 7. Обновляем статус задания
     progress.status = "on_review"
@@ -124,6 +143,20 @@ def submit_assignment(
         "status": "on_review",
         "submitted_at": now,
     }
+
+
+@router.post("/submissions", summary="Сдать задание на проверку")
+def create_submission(
+    payload: SubmitSubmissionSchema,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return submit_assignment(
+        task_id=payload.task_id,
+        payload=payload,
+        db=db,
+        current_user=current_user,
+    )
 
 
 # ==========================================
@@ -148,9 +181,13 @@ def get_expert_queue(
     for s in submissions:
         result.append({
             "id": s.id,
+            "task_id": s.task_id,
             "employee_fio": s.user.fio if s.user else "Неизвестно",
+            "stack": s.user.stack.name if s.user and s.user.stack else "—",
             "task_name": s.task.name if s.task else "Задание",
             "attempt_number": s.attempt_number,
+            "link": s.link,
+            "content": s.content,
             "submitted_at": s.created_at,
         })
     return result

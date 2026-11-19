@@ -40,6 +40,8 @@ class TaskResponse(BaseModel):
 class FileUploadResponse(BaseModel):
     id: int
     object_key: str
+    file_key: str
+    filename: str
     original_name: str
     size_bytes: int
     checksum: str

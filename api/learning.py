@@ -77,11 +77,50 @@ def get_my_overview(
                     UserTaskProgress.user_id == current_user.id,
                     UserTaskProgress.task_id == it.task_id,
                 ).first()
+                submissions = (
+                    db.query(Submission)
+                    .filter(
+                        Submission.user_id == current_user.id,
+                        Submission.task_id == it.task_id,
+                    )
+                    .order_by(Submission.attempt_number)
+                    .all()
+                )
+                last_submission = submissions[-1] if submissions else None
+                competency = (
+                    db.query(Competency).filter(Competency.id == task.competency_id).first()
+                    if task and task.competency_id else None
+                )
+                materials = (
+                    db.query(Material)
+                    .filter(Material.competency_id == competency.id)
+                    .order_by(Material.id)
+                    .all()
+                    if competency else []
+                )
                 elements.append({
                     "type": "task",
                     "id": it.task_id,
                     "name": task.name if task else "Задание",
+                    "description": task.description if task else None,
+                    "competency": competency.name if competency else None,
+                    "max_attempts": task.max_attempts if task else MAX_ATTEMPTS,
                     "status": task_prog.status if task_prog else "not_started",
+                    "started_at": task_prog.started_at if task_prog else None,
+                    "attempts_used": len(submissions),
+                    "last_submission": {
+                        "id": last_submission.id,
+                        "attempt_number": last_submission.attempt_number,
+                        "status": last_submission.status,
+                        "content": last_submission.content,
+                        "link": last_submission.link,
+                        "comment": last_submission.comment,
+                        "submitted_at": last_submission.created_at,
+                    } if last_submission else None,
+                    "materials": [
+                        {"id": material.id, "title": material.name, "url": material.link}
+                        for material in materials
+                    ],
                     "position": it.position,
                 })
 
