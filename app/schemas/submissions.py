@@ -6,13 +6,18 @@ from pydantic import BaseModel, root_validator
 class SubmitAssignmentSchema(BaseModel):
     content: Optional[str] = None
     link: Optional[str] = None
-    file_key: Optional[str] = None  # <-- Добавили возможность сдать файлом!
+    file_key: Optional[str] = None
+    file_keys: Optional[List[str]] = None
 
     @root_validator(pre=True)
     def check_at_least_one(cls, values):
-        if not values.get("content") and not values.get("link") and not values.get("file_key"):
+        if not values.get("content") and not values.get("link") and not values.get("file_key") and not values.get("file_keys"):
             raise ValueError("Необходимо передать хотя бы одно поле: content, link или file_key")
         return values
+
+
+class SubmitSubmissionSchema(SubmitAssignmentSchema):
+    task_id: int
 
 
 class ReviewSubmissionSchema(BaseModel):

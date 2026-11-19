@@ -204,6 +204,8 @@ async def upload_file(
     return FileUploadResponse(
         id=db_file.id,
         object_key=db_file.object_key,
+        file_key=db_file.object_key,
+        filename=db_file.original_name,
         message="Файл успешно загружен",
         file_id=db_file.id,
         submission_id=entity_id,

@@ -1,8 +1,12 @@
+import logging
+
 import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 class S3Service:
@@ -37,8 +41,8 @@ class S3Service:
                 ExtraArgs={"ContentType": content_type}
             )
             return True
-        except ClientError as e:
-            print(f"S3 Upload Error: {e}")
+        except Exception:
+            logger.exception("S3 upload failed for object key %s", object_key)
             return False
 
     def get_presigned_url(self, object_key: str):
