@@ -113,6 +113,7 @@ def submit_assignment(
         created_at=now,
     )
     db.add(submission)
+    db.flush()
     file_keys = list(dict.fromkeys(payload.file_keys or ([payload.file_key] if payload.file_key else [])))
     if file_keys:
         uploaded_file = (

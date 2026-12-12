@@ -2,14 +2,22 @@ export default function UsersPage({
   users,
   error,
   loading,
+  activeActionUserId,
+  onCreateUser,
+  onAssignProgram,
   onChangeStack,
   onToggleActive,
 }) {
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900">Реестр пользователей системы</h2>
-        <p className="text-sm text-slate-500">Управление учетными записями, направлениями и доступом</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">Реестр пользователей системы</h2>
+          <p className="text-sm text-slate-500">Управление учетными записями, направлениями и доступом</p>
+        </div>
+        <button type="button" onClick={onCreateUser} className="shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+          Создать пользователя
+        </button>
       </div>
       {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       {loading && <p className="text-sm text-slate-500">Загружаем пользователей…</p>}
@@ -21,6 +29,7 @@ export default function UsersPage({
               <th className="px-6 py-4">Email</th>
               <th className="px-6 py-4">Роль</th>
               <th className="px-6 py-4">Текущий стек</th>
+              <th className="px-6 py-4">Программа</th>
               <th className="px-6 py-4">Статус</th>
               <th className="px-6 py-4 text-right" />
             </tr>
@@ -43,6 +52,17 @@ export default function UsersPage({
                     </span>
                   )}
                 </td>
+                <td className="px-6 py-4 text-slate-600">
+                  {user.role !== 'Сотрудник' ? '—' : (
+                    <button
+                      type="button"
+                      onClick={() => onAssignProgram(user)}
+                      className="rounded-md bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                    >
+                      Назначить программу
+                    </button>
+                  )}
+                </td>
                 <td className="px-6 py-4">
                   <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
                     user.is_active ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'
@@ -63,7 +83,8 @@ export default function UsersPage({
                     )}
                     <button
                       type="button"
-                      onClick={() => onToggleActive(user.id)}
+                      onClick={() => onToggleActive(user)}
+                      disabled={activeActionUserId === user.id}
                       className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                         user.is_active ? 'bg-rose-50 text-rose-600 hover:bg-rose-100' : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
                       }`}

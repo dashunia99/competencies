@@ -11,6 +11,7 @@ import ReviewModal from '../../features/submissions/ReviewModal';
 import ProfilePage from '../employee/ProfilePage';
 import { useAuth } from '../../context/useAuth';
 import MatrixEditorPage from './MatrixEditorPage';
+import ProgramsPage from './ProgramsPage';
 import ReviewQueuePage from './ReviewQueuePage';
 
 export default function ExpertPage() {
@@ -129,6 +130,8 @@ export default function ExpertPage() {
           <ProfilePage user={user} role="Эксперт" />
         ) : page === 'matrix-editor' ? (
           <MatrixEditorPage />
+        ) : page === 'programs' ? (
+          <ProgramsPage />
         ) : (
           <ReviewQueuePage
             reviews={reviews}

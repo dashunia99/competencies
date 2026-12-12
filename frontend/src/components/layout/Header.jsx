@@ -7,6 +7,7 @@ const NAVIGATION = {
   ],
   Эксперт: [
     ['profile', 'Кабинет'],
+    ['programs', 'Программы обучения'],
     ['reviews', 'Очередь ревью'],
     ['matrix-editor', 'Редактор матрицы'],
   ],

@@ -1,12 +1,15 @@
 export { apiFetch, getToken, removeToken, setToken } from './api/client';
 export { getMeApi, loginApi } from './api/auth.api';
-export { getMyOverviewApi } from './api/learning.api';
+export { getMyOverviewApi, getUserProgressApi } from './api/learning.api';
 export {
   assignProgramToUserApi,
   blockUserApi,
+  createUserApi,
+  getProgramDetailsApi,
   getProgramsApi,
   getStacksApi,
   getUsersApi,
+  unblockUserApi,
   updateUserProfileApi,
 } from './api/users.api';
 export {
@@ -15,8 +18,8 @@ export {
   deleteMatrixBlockApi,
   getDirectionsApi,
   getCompetencyMatrixApi,
-  getMatrixBlocksApi,
   getMatrixCompetenciesApi,
+  getMatrixBlocksApi,
   updateMatrixBlockApi,
 } from './api/matrix.api';
 export {

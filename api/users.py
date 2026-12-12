@@ -112,6 +112,7 @@ def create_user(
         "id": new_user.id,
         "fio": new_user.fio,
         "email": new_user.email,
+        "stack_id": new_user.stack_id,
         "position": new_user.position,
         "start_date": new_user.start_date,
         "role": assigned_role_name,
@@ -277,6 +278,7 @@ def update_user_profile(
         "id": user.id,
         "fio": user.fio,
         "email": user.email,
+        "stack_id": user.stack_id,
         "position": user.position,
         "start_date": user.start_date,
         "role": role_name,
@@ -318,6 +320,39 @@ def block_user(
         )
 
     user.is_active = False
+    db.commit()
+    db.refresh(user)
+
+    role_name = user.roles[0].name if user.roles else None
+    return {
+        "id": user.id,
+        "fio": user.fio,
+        "email": user.email,
+        "stack_id": user.stack_id,
+        "position": user.position,
+        "start_date": user.start_date,
+        "role": role_name,
+        "stack": user.stack.name if user.stack else None,
+        "grade": user.grade.name if user.grade else None,
+        "is_active": user.is_active,
+    }
+
+
+@router.post(
+    "/{user_id}/unblock",
+    response_model=UserSchema,
+    summary="Разблокировать пользователя (только Администратор)",
+)
+def unblock_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(require_roles("Администратор")),
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+    user.is_active = True
     db.commit()
     db.refresh(user)
 

@@ -16,6 +16,7 @@ from app.models.base import (
     UserMaterialProgress,
     UserProgress,
     Submission,
+    File as FileModel,
 )
 
 router = APIRouter(prefix="", tags=["Личный кабинет и задания"])
@@ -87,6 +88,29 @@ def get_my_overview(
                     .all()
                 )
                 last_submission = submissions[-1] if submissions else None
+                submission_details = []
+                for submission in submissions:
+                    submission_details.append({
+                        "id": submission.id,
+                        "attempt_number": submission.attempt_number,
+                        "status": submission.status,
+                        "content": submission.content,
+                        "link": submission.link,
+                        "comment": submission.comment,
+                        "submitted_at": submission.created_at,
+                        "files": [
+                            {
+                                "id": file.id,
+                                "original_name": file.original_name,
+                                "size_bytes": file.size_bytes,
+                            }
+                            for file in db.query(FileModel).filter(
+                                FileModel.entity_type == "submission",
+                                FileModel.entity_id == submission.id,
+                                FileModel.status == "uploaded",
+                            ).all()
+                        ],
+                    })
                 competency = (
                     db.query(Competency).filter(Competency.id == task.competency_id).first()
                     if task and task.competency_id else None
@@ -108,15 +132,8 @@ def get_my_overview(
                     "status": task_prog.status if task_prog else "not_started",
                     "started_at": task_prog.started_at if task_prog else None,
                     "attempts_used": len(submissions),
-                    "last_submission": {
-                        "id": last_submission.id,
-                        "attempt_number": last_submission.attempt_number,
-                        "status": last_submission.status,
-                        "content": last_submission.content,
-                        "link": last_submission.link,
-                        "comment": last_submission.comment,
-                        "submitted_at": last_submission.created_at,
-                    } if last_submission else None,
+                    "last_submission": submission_details[-1] if last_submission else None,
+                    "submissions": submission_details,
                     "materials": [
                         {"id": material.id, "title": material.name, "url": material.link}
                         for material in materials

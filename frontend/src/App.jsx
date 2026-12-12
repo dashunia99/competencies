@@ -20,7 +20,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route
-        path="/employee/:page?"
+        path="/employee/:page?/:taskId?"
         element={(
           <ProtectedRoute allowedRoles={['Сотрудник']}>
             <EmployeePage />
