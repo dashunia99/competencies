@@ -88,7 +88,7 @@ export default function EmployeePage() {
 
   // Состояние выбранного задания и экрана
   const [selectedTask, setSelectedTask] = useState(null);
-  const [taskFilter, setTaskFilter] = useState('all');
+  const [taskFilter, setTaskFilter] = useState('todo');
 
   // Аккордеон тем программы обучения (раскрыты/свернуты)
   const [expandedThemes, setExpandedThemes] = useState({
@@ -108,6 +108,7 @@ export default function EmployeePage() {
   // Модальные окна
   const [submitLinks, setSubmitLinks] = useState(['']);
   const [submitFiles, setSubmitFiles] = useState([]);
+  const [submitAnswer, setSubmitAnswer] = useState('');
   const [submitComment, setSubmitComment] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [isSubmittingTask, setIsSubmittingTask] = useState(false);
@@ -249,6 +250,7 @@ export default function EmployeePage() {
     setActiveSubmissionId(createSubmissionId());
     setSubmitLinks(['']);
     setSubmitFiles([]);
+    setSubmitAnswer('');
     setSubmitComment('');
     if (selectedTask.status === 'returned') {
       const startedAt = new Date().toISOString();
@@ -264,7 +266,8 @@ export default function EmployeePage() {
     e.preventDefault();
     if (!selectedTask) return;
     const links = submitLinks.map((link) => link.trim()).filter(Boolean);
-    if (!submitComment.trim() && links.length === 0 && submitFiles.length === 0) {
+    const submissionContent = [submitAnswer.trim(), submitComment.trim()].filter(Boolean).join('\n\n');
+    if (!submissionContent && links.length === 0 && submitFiles.length === 0) {
       setSubmitError('Добавьте текстовый ответ, ссылку или файл.');
       return;
     }
@@ -292,7 +295,7 @@ export default function EmployeePage() {
       }
 
       const submission = await submitTaskApi(selectedTask.id, {
-        content: submitComment.trim() || undefined,
+        content: submissionContent || undefined,
         link: links.length ? links.join('\n') : undefined,
         fileKey: uploadedFiles[0]?.file_key,
         fileKeys: uploadedFiles.map((file) => file.file_key),
@@ -314,7 +317,7 @@ export default function EmployeePage() {
           name: file.filename || file.name,
           size: file.size_bytes ?? file.size,
         })),
-        comment: submitComment.trim(),
+        comment: submissionContent,
         verdict: 'pending',
         expertComment: ''
       };
@@ -339,6 +342,7 @@ export default function EmployeePage() {
 
       setSubmitLinks(['']);
       setSubmitFiles([]);
+      setSubmitAnswer('');
       setSubmitComment('');
       setActiveSubmissionId(null);
       navigate(`/employee/task_detail/${selectedTask.id}`);
@@ -408,6 +412,8 @@ export default function EmployeePage() {
           number: task.number,
           title: task.title,
           competency: task.competency,
+          status: task.status,
+          planTime: task.planTime,
           materials: task.materials,
         })),
       }],
@@ -427,6 +433,7 @@ export default function EmployeePage() {
   // Фильтрация в табе "Мои задания"
   const filteredTasks = employeeTasks.filter((t) => {
     if (taskFilter === 'all') return true;
+    if (taskFilter === 'todo') return ['not_started', 'in_progress'].includes(t.status);
     if (taskFilter === 'in_progress') return t.status === 'in_progress';
     if (taskFilter === 'pending') return t.status === 'pending';
     if (taskFilter === 'approved') return t.status === 'approved';
@@ -489,7 +496,19 @@ export default function EmployeePage() {
       onLogout={handleLogout}
     >
       {/* ОСНОВНОЙ КОНТЕНТ */}
-      <main className="flex-1 max-w-6xl w-full mx-auto p-8 space-y-6">
+      <main className={currentTab === 'profile'
+        ? 'mt-[56px] ml-[32px] mr-[48px] flex-1'
+        : currentTab === 'matrix'
+          ? 'mt-[24px] ml-[32px] mr-[32px] flex-1'
+          : currentTab === 'program'
+            ? 'mx-auto mt-[40px] w-full max-w-[1350px] flex-1 px-4 pb-10'
+            : currentTab === 'tasks'
+              ? 'mx-auto mt-[40px] w-full max-w-[1360px] flex-1 px-4 pb-10'
+              : currentTab === 'task_detail'
+                ? 'mx-auto mt-[32px] w-full max-w-[1060px] flex-1 px-4 pb-10'
+                : currentTab === 'task_submission'
+                  ? 'mx-[20px] mt-[40px] flex-1 pb-10'
+            : 'flex-1 max-w-6xl w-full mx-auto p-8 space-y-6'}>
         {overviewError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{overviewError}</p>}
 
         {/* ======================================================== */}
@@ -532,6 +551,11 @@ export default function EmployeePage() {
             <TaskDetailPage
               task={selectedTask}
               returnTab={taskReturnTab}
+              relatedTasks={employeeTasks}
+              onSelectTask={(task) => {
+                setSelectedTask(task);
+                navigate(`/employee/task_detail/${task.id}`);
+              }}
               onBack={() => {
                 setSelectedTask(null);
                 setCurrentTab(taskReturnTab);
@@ -548,6 +572,8 @@ export default function EmployeePage() {
         {currentTab === 'task_submission' && selectedTask && (
           <TaskSubmissionPage
             task={selectedTask}
+            answer={submitAnswer}
+            onAnswerChange={setSubmitAnswer}
             comment={submitComment}
             onCommentChange={setSubmitComment}
             links={submitLinks}
