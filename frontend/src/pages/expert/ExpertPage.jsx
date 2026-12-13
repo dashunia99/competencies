@@ -1,23 +1,32 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   getExpertSubmissionsApi,
   getFileDownloadUrlApi,
   getSubmissionFilesApi,
   reviewSubmissionApi,
 } from '../../api';
-import AppLayout from '../../components/layout/AppLayout';
-import ReviewModal from '../../features/submissions/ReviewModal';
-import ProfilePage from '../employee/ProfilePage';
 import { useAuth } from '../../context/useAuth';
 import MatrixEditorPage from './MatrixEditorPage';
-import ProgramsPage from './ProgramsPage';
-import ReviewQueuePage from './ReviewQueuePage';
+import ExpertShell from './workspace/ExpertShell';
+import ExpertProfile from './workspace/ExpertProfile';
+import ExpertReviewQueue from './workspace/ExpertReviewQueue';
+import ExpertReviewDetail from './workspace/ExpertReviewDetail';
+import ExpertPrograms from './workspace/ExpertPrograms';
+import ExpertMatrix from './workspace/ExpertMatrix';
+import ExpertTaskBank from './workspace/ExpertTaskBank';
 
 export default function ExpertPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { page = 'reviews' } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedStatus = searchParams.get('status');
+  const statusFilter = ['returned', 'accepted'].includes(requestedStatus) ? requestedStatus : 'on_review';
+  const submissionId = /^\d+$/.test(searchParams.get('submission') || '') ? Number(searchParams.get('submission')) : null;
+  const [loading, setLoading] = useState(true);
+  const [loadedStatus, setLoadedStatus] = useState(null);
+  const [createdTasks, setCreatedTasks] = useState([]);
   const [submissions, setSubmissions] = useState([]);
   const [reviewsError, setReviewsError] = useState('');
   const [isReviewing, setIsReviewing] = useState(false);
@@ -37,6 +46,7 @@ export default function ExpertPage() {
       title: submission.task_name,
       stack: submission.stack,
       attemptsUsed: submission.attempt_number,
+      submittedAt: submission.submitted_at,
       submissions: [{
         id: submission.id,
         authorFio: submission.employee_fio,
@@ -51,7 +61,7 @@ export default function ExpertPage() {
 
   useEffect(() => {
     let active = true;
-    getExpertSubmissionsApi()
+    getExpertSubmissionsApi(statusFilter)
       .then((result) => {
         if (active) {
           setSubmissions(result);
@@ -59,8 +69,9 @@ export default function ExpertPage() {
         }
       })
       .catch((requestError) => {
-        if (active) setReviewsError(requestError.message);
-      });
+        if (active) { setReviewsError(requestError.message); setSubmissions([]); }
+      })
+      .finally(() => { if (active) { setLoading(false); setLoadedStatus(statusFilter); } });
     getSubmissionFilesApi()
       .then((result) => {
         if (active) setFiles(result);
@@ -71,7 +82,7 @@ export default function ExpertPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [statusFilter]);
 
   const openFile = async (file) => {
     const fileWindow = window.open('about:blank', '_blank');
@@ -95,15 +106,17 @@ export default function ExpertPage() {
 
   const handleReview = async (event) => {
     event.preventDefault();
-    if (!selectedTask) return;
+    const reviewId = submissionId || selectedTask?.id;
+    if (!reviewId) return;
 
     setIsReviewing(true);
     setReviewFileError('');
     try {
-      await reviewSubmissionApi(selectedTask.id, reviewVerdict, reviewComment);
-      setSubmissions((current) => current.filter((submission) => submission.id !== selectedTask.id));
+      await reviewSubmissionApi(reviewId, reviewVerdict, reviewComment);
+      setSubmissions((current) => current.filter((submission) => submission.id !== reviewId));
       setSelectedTask(null);
       setReviewComment('');
+      setSearchParams(statusFilter === 'on_review' ? {} : { status: statusFilter });
     } catch (requestError) {
       setReviewFileError(requestError.message);
     } finally {
@@ -116,49 +129,63 @@ export default function ExpertPage() {
     navigate('/login', { replace: true });
   };
 
+  const closeReview = () => {
+    setSelectedTask(null);
+    setReviewFileError('');
+    setSearchParams(statusFilter === 'on_review' ? {} : { status: statusFilter });
+  };
+
   return (
-    <AppLayout
+    <ExpertShell
       user={user}
-      role="Эксперт"
-      activePage={page}
-      pendingReviewCount={reviews.length}
-      onNavigate={(targetPage) => navigate(`/expert/${targetPage}`)}
+      page={page}
+      pendingCount={statusFilter === 'on_review' ? reviews.length : 0}
       onLogout={handleLogout}
     >
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 p-8">
         {page === 'profile' ? (
-          <ProfilePage user={user} role="Эксперт" />
+          <ExpertProfile user={user} pendingCount={statusFilter === 'on_review' ? reviews.length : '—'} />
         ) : page === 'matrix-editor' ? (
           <MatrixEditorPage />
+        ) : page === 'matrix' ? (
+          <ExpertMatrix />
         ) : page === 'programs' ? (
-          <ProgramsPage />
+          <ExpertPrograms createdTasks={createdTasks} />
+        ) : page === 'tasks' ? (
+          <ExpertTaskBank createdTasks={createdTasks} onCreated={(task) => setCreatedTasks((current) => [...current, task])} />
+        ) : submissionId ? (
+          <ExpertReviewDetail
+            key={submissionId}
+            submissionId={submissionId}
+            files={files}
+            verdict={reviewVerdict}
+            comment={reviewComment}
+            fileError={reviewFileError || filesError}
+            onVerdictChange={setReviewVerdict}
+            onCommentChange={setReviewComment}
+            onOpenFile={openFile}
+            onClose={closeReview}
+            onSubmit={handleReview}
+            isSaving={isReviewing}
+          />
         ) : (
-          <ReviewQueuePage
+          <ExpertReviewQueue
             reviews={reviews}
             files={files}
             filesError={filesError}
             reviewsError={reviewsError}
+            loading={loading || loadedStatus !== statusFilter}
+            status={statusFilter}
+            onStatusChange={(status) => setSearchParams(status === 'on_review' ? {} : { status })}
             onReview={(task) => {
               setReviewFileError('');
               setReviewComment('');
+              setReviewVerdict('approved');
               setSelectedTask(task);
+              setSearchParams({ submission: task.id, ...(statusFilter === 'on_review' ? {} : { status: statusFilter }) });
             }}
             onOpenFile={openFile}
           />
         )}
-      </main>
-      <ReviewModal
-        task={selectedTask}
-        verdict={reviewVerdict}
-        comment={reviewComment}
-        fileError={reviewFileError}
-        onVerdictChange={setReviewVerdict}
-        onCommentChange={setReviewComment}
-        onOpenFile={openFile}
-        onClose={() => setSelectedTask(null)}
-        onSubmit={handleReview}
-        isSaving={isReviewing}
-      />
-    </AppLayout>
+    </ExpertShell>
   );
 }
