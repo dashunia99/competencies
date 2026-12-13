@@ -9,21 +9,292 @@ const STATUS = {
   not_started: ['Не начато', 'border-[#E5E7EB] bg-[#F4F5F8] text-[#6C7382]'],
 };
 
+const GRADIENT_STYLE = { background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)' };
+
 function formatMaterialType(material) {
   if (material.type) return material.type;
   if (!material.url) return 'Материал';
   return /github|gitlab|bitbucket/i.test(material.url) ? 'Репозиторий' : 'Ссылка';
 }
 
+function formatDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+function getSubmissionLink(submission) {
+  if (submission?.links?.length) return submission.links[0];
+  return submission?.link?.split('\n').filter(Boolean)[0] || '';
+}
+
+function SubmissionLink({ submission }) {
+  const link = getSubmissionLink(submission);
+  if (!link) return null;
+
+  return (
+    <a href={link} target="_blank" rel="noreferrer" className="mt-2 inline-flex max-w-full items-center gap-1 break-all text-sm text-[#E60B7B] hover:underline">
+      {link}
+      <ArrowUpRight className="h-4 w-4 shrink-0" />
+    </a>
+  );
+}
+
+function ResultBreadcrumb({ task, onBack }) {
+  return (
+    <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-xs text-[#6C7382] hover:text-[#191A1C]">
+      <ArrowLeft className="h-4 w-4" />
+      К списку заданий
+      <span className="text-[#D1D5DB]">/</span>
+      <span className="max-w-[520px] truncate">{task.number} {task.title}</span>
+    </button>
+  );
+}
+
+function StatusBanner({ status, title, description, label }) {
+  const appearance = {
+    pending: 'border-[#FCD34D] bg-[#FEF3C7]',
+    approved: 'border-[#86EFAC] bg-[#DCFCE7]',
+    returned: 'border-[#FDA4AF] bg-[#FFE4E6]',
+    needs_help: 'border-[#FDBA9A] bg-[#FCE0D0]',
+  }[status];
+  const pill = {
+    pending: 'border-[#FCD34D] bg-white/70 text-[#A95C00]',
+    approved: 'border-[#86EFAC] bg-white/70 text-[#168344]',
+    returned: 'border-[#FDA4AF] bg-white/70 text-[#D8243F]',
+    needs_help: 'border-[#FDA4AF] bg-white/70 text-[#D8243F]',
+  }[status];
+
+  return (
+    <section className={`rounded-2xl border px-6 py-5 ${appearance}`}>
+      <div className={`mb-3 inline-flex rounded-full border px-3 py-1 text-xs font-medium ${pill}`}>{label}</div>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-[Manrope] text-[24px] font-bold leading-tight text-[#191A1C]">{title}</h1>
+          <p className="mt-1.5 max-w-[760px] text-sm leading-5 text-[#6C7382]">{description}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PendingResult({ task, submission, onBack, onBackToProgram }) {
+  return (
+    <>
+      <StatusBanner
+        status="pending"
+        label="На проверке"
+        title="Решение отправлено на ревью эксперту"
+        description="Эксперт проверит вашу работу в течение 1–2 рабочих дней. Пока идёт проверка, вы можете перейти к следующей теме программы."
+      />
+      <section className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] pb-4">
+          <h2 className="text-[16px] font-semibold text-[#191A1C]">Отправленное решение</h2>
+          <span className="text-xs text-[#6C7382]">
+            Попытка {submission?.attemptNumber || task.attemptsUsed} из {task.maxAttempts} · {formatDate(submission?.date || task.modifiedAt)}
+          </span>
+        </div>
+        <div className="space-y-4 pt-4">
+          {getSubmissionLink(submission) && (
+            <div>
+              <p className="text-xs text-[#6C7382]">Ссылка на Pull Request</p>
+              <SubmissionLink submission={submission} />
+            </div>
+          )}
+          {submission?.files?.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs text-[#6C7382]">Прикреплённые файлы</p>
+              {submission.files.map((file, index) => (
+                <p key={file.id || file.name || index} className="flex items-center gap-2 text-sm text-[#191A1C]">
+                  <ArrowDownToLine className="h-4 w-4 text-[#6C7382]" /> {file.name}
+                </p>
+              ))}
+            </div>
+          )}
+          <div>
+            <p className="text-xs text-[#6C7382]">Ваш комментарий</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-[#191A1C]">{submission?.comment || 'Комментарий не добавлен.'}</p>
+          </div>
+        </div>
+      </section>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" onClick={onBackToProgram} className="rounded-xl px-5 py-3 text-sm font-medium text-white" style={GRADIENT_STYLE}>
+          Вернуться к программе
+        </button>
+        <button type="button" onClick={onBack} className="rounded-xl border border-[#D1D5DB] bg-white px-5 py-3 text-sm font-medium text-[#191A1C] hover:bg-[#F9F9FA]">
+          К списку заданий
+        </button>
+      </div>
+    </>
+  );
+}
+
+function ReviewerHeading({ submission, task, metric }) {
+  const reviewerName = submission?.reviewerName || task.reviewerName || 'Технический эксперт';
+  const reviewerRole = submission?.reviewerRole || task.reviewerRole || 'Технический эксперт';
+  const reviewedAt = submission?.reviewedAt || task.reviewedAt || submission?.date;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] pb-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#191A1C] text-xs font-medium text-white">
+          {reviewerName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-[#191A1C]">{reviewerName}</p>
+          <p className="text-xs text-[#6C7382]">{reviewerRole}{reviewedAt ? ` · Проверено ${formatDate(reviewedAt)}` : ''}</p>
+        </div>
+      </div>
+      <p className={`text-xs font-medium ${metric.tone}`}>{metric.text}</p>
+    </div>
+  );
+}
+
+function ApprovedResult({ task, submission, nextTask, onSelectTask }) {
+  return (
+    <>
+      <StatusBanner
+        status="approved"
+        label="Принято"
+        title="Задание принято"
+        description="Отличная работа! Задание успешно проверено и зачтено."
+      />
+      <section className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+        <ReviewerHeading
+          task={task}
+          submission={submission}
+          metric={{ text: `Факт: ${task.actualTime || '—'} / план ${task.planTime || '—'}`, tone: 'text-[#168344]' }}
+        />
+        {submission?.expertComment && (
+          <p className="border-b border-[#E5E7EB] py-4 text-sm leading-6 text-[#191A1C]">{submission.expertComment}</p>
+        )}
+        <div className="space-y-2 py-4">
+          <h2 className="text-sm font-semibold text-[#191A1C]">Зачтённое решение</h2>
+          <SubmissionLink submission={submission} />
+          {submission?.comment && <p className="text-xs leading-5 text-[#6C7382]">Комментарий: {submission.comment}</p>}
+          {submission?.files?.map((file, index) => (
+            <p key={file.id || file.name || index} className="text-sm text-[#191A1C]">{file.name}</p>
+          ))}
+        </div>
+        {nextTask && (
+          <button
+            type="button"
+            onClick={() => onSelectTask(nextTask)}
+            className="rounded-xl px-5 py-3 text-sm font-medium text-white"
+            style={GRADIENT_STYLE}
+          >
+            Следующее задание
+          </button>
+        )}
+      </section>
+    </>
+  );
+}
+
+function ReturnedResult({ task, submission, onBeginSubmission }) {
+  const remainingAttempts = Math.max(0, task.maxAttempts - task.attemptsUsed);
+  return (
+    <>
+      <StatusBanner
+        status="returned"
+        label="Возвращено на доработку"
+        title="Нужны правки по итогам код-ревью"
+        description={`Использована ${task.attemptsUsed} из ${task.maxAttempts} попыток · У вас осталось ${remainingAttempts} ${remainingAttempts === 1 ? 'попытка' : 'попытки'} на пересдачу`}
+      />
+      <section className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+        <ReviewerHeading
+          task={task}
+          submission={submission}
+          metric={{ text: `Попытка ${submission?.attemptNumber || task.attemptsUsed} · ${formatDate(submission?.date || task.modifiedAt)}`, tone: 'text-[#D8243F]' }}
+        />
+        {submission?.expertComment && <p className="py-4 text-sm leading-6 text-[#191A1C]">{submission.expertComment}</p>}
+        <div className="space-y-2 border-t border-[#E5E7EB] pt-4">
+          <h2 className="text-sm font-semibold text-[#191A1C]">История попыток</h2>
+          <SubmissionLink submission={submission} />
+          {submission?.comment && <p className="text-xs leading-5 text-[#6C7382]">Комментарий: {submission.comment}</p>}
+        </div>
+        {remainingAttempts > 0 && (
+          <button
+            type="button"
+            onClick={onBeginSubmission}
+            className="mt-6 rounded-xl px-5 py-3 text-sm font-medium text-white"
+            style={GRADIENT_STYLE}
+          >
+            Отправить попытку {task.attemptsUsed + 1}
+          </button>
+        )}
+      </section>
+    </>
+  );
+}
+
+function NeedsHelpResult({ task, submissions }) {
+  const reviewerName = task.reviewerName || 'Технический эксперт';
+  const reviewerEmail = task.reviewerEmail;
+
+  return (
+    <>
+      <StatusBanner
+        status="needs_help"
+        label="Требуется помощь"
+        title={`Лимит попыток исчерпан (${task.attemptsUsed} из ${task.maxAttempts})`}
+        description="Автоматическая пересдача временно закрыта. Свяжитесь с техническим экспертом для разбора решения и запроса дополнительной попытки."
+      />
+      <section className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#191A1C] text-xs font-medium text-white">
+              {reviewerName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-[#191A1C]">{reviewerName}</p>
+              <p className="text-xs text-[#6C7382]">
+                Ваш технический эксперт{reviewerEmail ? ` · ${reviewerEmail}` : ''}
+              </p>
+            </div>
+          </div>
+          {reviewerEmail ? (
+            <a href={`mailto:${reviewerEmail}`} className="rounded-xl px-5 py-3 text-sm font-medium text-white" style={GRADIENT_STYLE}>
+              Написать эксперту
+            </a>
+          ) : (
+            <button type="button" disabled title="Контакт эксперта пока не указан" className="rounded-xl px-5 py-3 text-sm font-medium text-white opacity-60" style={GRADIENT_STYLE}>
+              Написать эксперту
+            </button>
+          )}
+        </div>
+        <div className="border-t border-[#E5E7EB]">
+          {submissions.map((attempt, index) => (
+            <article key={attempt.id || index} className={`px-5 py-4 ${index > 0 ? 'border-t border-[#E5E7EB]' : ''}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-medium text-[#191A1C]">Попытка {attempt.attemptNumber || index + 1} из {task.maxAttempts}</h2>
+                <time className="text-xs text-[#6C7382]">{formatDate(attempt.date)}</time>
+              </div>
+              {attempt.expertComment && <p className="mt-2 text-xs leading-5 text-[#6C7382]">Замечание эксперта: {attempt.expertComment}</p>}
+              <SubmissionLink submission={attempt} />
+            </article>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
 export default function TaskDetailPage({
   task,
   relatedTasks = [],
   onBack,
+  onBackToProgram,
   onSelectTask,
   onStart,
   onBeginSubmission,
 }) {
-  const [statusLabel, statusStyle] = STATUS[task.status] || STATUS.not_started;
+  const status = task.status === 'returned' && task.attemptsUsed >= task.maxAttempts
+    ? 'needs_help'
+    : task.status;
+  const [statusLabel, statusStyle] = STATUS[status] || STATUS.not_started;
   const canSubmit = ['in_progress', 'returned'].includes(task.status)
     && task.attemptsUsed < task.maxAttempts;
   const attempts = `${task.attemptsUsed ?? 0} из ${task.maxAttempts ?? '—'}`;
@@ -34,12 +305,34 @@ export default function TaskDetailPage({
     .split(/\r?\n/)
     .map((requirement) => requirement.trim())
     .filter(Boolean);
+  const submissions = task.submissions || [];
+  const latestSubmission = submissions[0];
+  const nextTaskIndex = relatedTasks.findIndex((relatedTask) => relatedTask.id === task.id) + 1;
+  const nextTask = nextTaskIndex > 0 ? relatedTasks[nextTaskIndex] : null;
+
+  if (['pending', 'approved', 'returned', 'needs_help'].includes(status)) {
+    return (
+      <div className="mx-auto w-full max-w-[856px] space-y-5">
+        <ResultBreadcrumb task={task} onBack={onBack} />
+        {status === 'pending' && (
+          <PendingResult task={task} submission={latestSubmission} onBack={onBack} onBackToProgram={onBackToProgram} />
+        )}
+        {status === 'approved' && (
+          <ApprovedResult task={task} submission={latestSubmission} nextTask={nextTask} onSelectTask={onSelectTask} />
+        )}
+        {status === 'returned' && (
+          <ReturnedResult task={task} submission={latestSubmission} onBeginSubmission={onBeginSubmission} />
+        )}
+        {status === 'needs_help' && <NeedsHelpResult task={task} submissions={submissions} />}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
       <button
         type="button"
-        onClick={onBack}
+        onClick={onBackToProgram}
         className="inline-flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#191A1C] hover:bg-[#F9F9FA]"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -166,7 +459,7 @@ export default function TaskDetailPage({
                   type="button"
                   onClick={() => onStart(task.id)}
                   className="rounded-lg px-5 py-2.5 text-xs font-semibold text-white"
-                  style={{ background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)' }}
+                  style={GRADIENT_STYLE}
                 >
                   Начать задание
                 </button>
@@ -176,7 +469,7 @@ export default function TaskDetailPage({
                   type="button"
                   onClick={onBeginSubmission}
                   className="rounded-lg px-5 py-2.5 text-xs font-semibold text-white"
-                  style={{ background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)' }}
+                  style={GRADIENT_STYLE}
                 >
                   {task.attemptsUsed === 0 ? 'Сдать задание' : 'Пересдать задание'}
                 </button>

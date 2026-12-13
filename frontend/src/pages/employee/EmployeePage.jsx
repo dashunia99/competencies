@@ -66,6 +66,10 @@ function mapOverviewTask(task, program, user) {
       })),
       verdict: mapTaskStatus(submission.status),
       expertComment: submission.comment,
+      reviewerName: submission.reviewer_name || submission.expert_name || submission.reviewer?.fio,
+      reviewerRole: submission.reviewer_role || submission.expert_role,
+      reviewerEmail: submission.reviewer_email || submission.expert_email || submission.reviewer?.email,
+      reviewedAt: submission.reviewed_at,
     })),
   };
 }
@@ -550,7 +554,6 @@ export default function EmployeePage() {
             {taskActionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{taskActionError}</p>}
             <TaskDetailPage
               task={selectedTask}
-              returnTab={taskReturnTab}
               relatedTasks={employeeTasks}
               onSelectTask={(task) => {
                 setSelectedTask(task);
@@ -558,7 +561,11 @@ export default function EmployeePage() {
               }}
               onBack={() => {
                 setSelectedTask(null);
-                setCurrentTab(taskReturnTab);
+                setCurrentTab('tasks');
+              }}
+              onBackToProgram={() => {
+                setSelectedTask(null);
+                setCurrentTab('program');
               }}
               onStart={handleStartTask}
               onBeginSubmission={handleBeginSubmission}
