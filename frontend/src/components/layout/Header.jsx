@@ -14,21 +14,18 @@ const NAVIGATION = {
     ['reviews', 'Очередь ревью'],
     ['matrix-editor', 'Редактор матрицы'],
   ],
-  Администратор: [
-    ['profile', 'Кабинет'],
-    ['users', 'Управление сотрудниками'],
-  ],
 };
 
 export default function Header({ user, role, activePage, onNavigate, onLogout, pendingReviewCount = 0 }) {
-  if (role === 'Сотрудник') {
-    const items = [
-      ['profile', 'Профиль'],
-      ['matrix', 'Матрица'],
-      ['program', 'Программа обучения'],
-      ['tasks', 'Задания'],
-    ];
-
+  if (role === 'Сотрудник' || role === 'Администратор') {
+    const items = role === 'Администратор'
+      ? [['profile', 'Личный кабинет'], ['users', 'Сотрудники']]
+      : [
+          ['profile', 'Профиль'],
+          ['matrix', 'Матрица'],
+          ['program', 'Программа обучения'],
+          ['tasks', 'Задания'],
+        ];
     return (
       <aside className="sticky top-0 flex h-screen w-[290px] shrink-0 flex-col border-r border-[#E5E7EB] bg-white px-5 py-8">
         <img src={webantLogo} alt="Webant — Студия IT-разработки" className="h-auto w-[150px] object-contain object-left" />
@@ -37,21 +34,21 @@ export default function Header({ user, role, activePage, onNavigate, onLogout, p
           <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6C7382]" strokeWidth={1.8} />
           <input
             type="search"
-            placeholder="Search"
-            aria-label="Поиск"
+            placeholder="Поиск"
+            aria-label="Поиск по разделу"
             className="h-[48px] w-full rounded-xl border border-[#D1D5DB] pl-11 pr-4 text-sm outline-none placeholder:text-[#6C7382] focus:border-[#E60B7B]"
           />
         </div>
 
-        <nav className="mt-7 space-y-1" aria-label="Навигация сотрудника">
+        <nav className="mt-7 space-y-1" aria-label={role === 'Администратор' ? 'Навигация администратора' : 'Навигация сотрудника'}>
           {items.map(([page, title]) => (
             <button
               key={page}
               type="button"
               onClick={() => onNavigate(page)}
               aria-current={activePage === page ? 'page' : undefined}
-              className={`flex h-[43px] w-full items-center justify-between rounded-lg px-2 text-left text-[15px] font-semibold transition-colors ${
-                activePage === page ? 'text-[#E60B7B]' : 'text-[#191A1C] hover:bg-[#F7F7F8]'
+              className={`flex h-[43px] w-full items-center justify-between rounded-lg px-3 text-left text-[15px] font-semibold transition-colors ${
+                activePage === page ? 'bg-[#F4F4F5] text-[#191A1C]' : 'text-[#191A1C] hover:bg-[#F7F7F8]'
               }`}
             >
               <span>{title}</span>
@@ -80,7 +77,9 @@ export default function Header({ user, role, activePage, onNavigate, onLogout, p
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <div className="flex items-center gap-8">
-          <span className="text-base font-bold tracking-tight text-slate-900">Компетенции</span>
+          {role !== 'Администратор' && (
+            <span className="text-base font-bold tracking-tight text-slate-900">Компетенции</span>
+          )}
           <nav className="flex gap-6 text-sm" aria-label="Основная навигация">
             {(NAVIGATION[role] || []).map(([page, title]) => (
               <button

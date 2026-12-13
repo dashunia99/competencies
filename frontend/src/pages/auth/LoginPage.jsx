@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
+import webantLogo from '../../../design/Webant · фирменный логотип.png';
 
 function getLandingPage(role) {
   if (role === 'Администратор') return '/admin';
@@ -34,17 +35,8 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#F4F5F8] px-4 py-10 text-[#191A1C]">
       <div className="-mt-10 w-full max-w-[440px]">
-        <div className="mb-6 flex items-center justify-center gap-2">
-          <span
-            aria-hidden="true"
-            className="relative h-11 w-11 rounded-full"
-            style={{ background: 'linear-gradient(135deg, #F0A51A 3%, #F76B15 42%, #E60B7B 76%, #F22A79 100%)' }}
-          >
-            <span className="absolute inset-[7px] rounded-full bg-white" />
-            <span className="absolute left-[5px] top-[7px] h-5 w-5 rounded-[60%_40%_55%_45%] bg-white" />
-            <span className="absolute bottom-[8px] right-[7px] h-3 w-3 rounded-full bg-white" />
-          </span>
-          <span className="text-[28px] font-bold tracking-[-1px]">webant</span>
+        <div className="mb-6 flex items-center justify-center">
+          <img src={webantLogo} alt="Webant — Студия IT-разработки" className="h-auto w-[190px] object-contain" />
         </div>
         <div className="rounded-2xl border border-[#E5E7EB] bg-white px-8 py-8">
           <h1 className="font-[Manrope] text-[24px] font-bold leading-tight">Вход в систему</h1>

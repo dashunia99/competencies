@@ -2,6 +2,7 @@ export { apiFetch, getToken, removeToken, setToken } from './api/client';
 export { getMeApi, loginApi } from './api/auth.api';
 export { getMyOverviewApi, getUserProgressApi } from './api/learning.api';
 export {
+  assignExpertToUserApi,
   assignProgramToUserApi,
   blockUserApi,
   createUserApi,

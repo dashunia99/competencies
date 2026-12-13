@@ -30,6 +30,13 @@ export function updateUserProfileApi(userId, updates) {
   });
 }
 
+export function assignExpertToUserApi(userId, expertId) {
+  return apiFetch(`/users/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ expert_id: expertId }),
+  });
+}
+
 export function blockUserApi(userId) {
   return apiFetch(`/users/${userId}/block`, { method: 'POST' });
 }
