@@ -18,7 +18,7 @@ export default function ExpertShell({ user, page, pendingCount, onLogout, childr
           <img className="ex-logo-mark" src={logoMark} width="35" height="30" alt="" />
           <span><strong>webant</strong><small>Студия IT-разработки</small></span>
         </NavLink>
-        <div className="ex-sidebar-search"><Search size={17} aria-hidden="true" /><span>Кабинет эксперта</span></div>
+        <div className="ex-sidebar-search"><Search size={17} aria-hidden="true" /><span>Поиск</span></div>
         <nav className="ex-navigation" aria-label="Основная навигация">
           {navigation.map(([key, title]) => (
             <NavLink key={key} to={`/expert/${key}`} className={() => `ex-nav-link ${page === key || (key === 'matrix' && page === 'matrix-editor') ? 'is-active' : ''}`}>

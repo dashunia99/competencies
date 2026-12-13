@@ -16,6 +16,9 @@ import ExpertPrograms from './workspace/ExpertPrograms';
 import ExpertMatrix from './workspace/ExpertMatrix';
 import ExpertTaskBank from './workspace/ExpertTaskBank';
 
+const REVIEW_STATUSES = ['on_review', 'returned', 'accepted'];
+const REVIEW_STATUS_LABELS = { on_review: 'На проверке', returned: 'Возвращено', accepted: 'Принято' };
+
 export default function ExpertPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -25,9 +28,11 @@ export default function ExpertPage() {
   const statusFilter = ['returned', 'accepted'].includes(requestedStatus) ? requestedStatus : 'on_review';
   const submissionId = /^\d+$/.test(searchParams.get('submission') || '') ? Number(searchParams.get('submission')) : null;
   const [loading, setLoading] = useState(true);
-  const [loadedStatus, setLoadedStatus] = useState(null);
+  const [reviewRevision, setReviewRevision] = useState(0);
   const [createdTasks, setCreatedTasks] = useState([]);
-  const [submissions, setSubmissions] = useState([]);
+  const [submissionsByStatus, setSubmissionsByStatus] = useState({ on_review: [], returned: [], accepted: [] });
+  const submissions = submissionsByStatus[statusFilter];
+  const reviewCounts = Object.fromEntries(REVIEW_STATUSES.map((status) => [status, submissionsByStatus[status].length]));
   const [reviewsError, setReviewsError] = useState('');
   const [isReviewing, setIsReviewing] = useState(false);
   const [files, setFiles] = useState([]);
@@ -61,20 +66,29 @@ export default function ExpertPage() {
 
   useEffect(() => {
     let active = true;
-    getExpertSubmissionsApi(statusFilter)
-      .then((result) => {
-        if (active) {
-          setSubmissions(result);
-          setReviewsError('');
-        }
-      })
-      .catch((requestError) => {
-        if (active) { setReviewsError(requestError.message); setSubmissions([]); }
-      })
-      .finally(() => { if (active) { setLoading(false); setLoadedStatus(statusFilter); } });
+    Promise.allSettled(REVIEW_STATUSES.map((status) => getExpertSubmissionsApi(status)))
+      .then((results) => {
+        if (!active) return;
+        setSubmissionsByStatus((current) => {
+          const next = { ...current };
+          results.forEach((result, index) => {
+            if (result.status === 'fulfilled') next[REVIEW_STATUSES[index]] = result.value;
+          });
+          return next;
+        });
+        setReviewsError(results.flatMap((result, index) => result.status === 'rejected'
+          ? [`Не удалось обновить «${REVIEW_STATUS_LABELS[REVIEW_STATUSES[index]]}»: ${result.reason?.message || 'ошибка загрузки'}. Показаны последние доступные данные.`]
+          : []).join(' '));
+        setLoading(false);
+      });
+    return () => { active = false; };
+  }, [reviewRevision, statusFilter]);
+
+  useEffect(() => {
+    let active = true;
     getSubmissionFilesApi()
       .then((result) => {
-        if (active) setFiles(result);
+        if (active) { setFiles(result); setFilesError(''); }
       })
       .catch((requestError) => {
         if (active) setFilesError(requestError.message);
@@ -82,7 +96,7 @@ export default function ExpertPage() {
     return () => {
       active = false;
     };
-  }, [statusFilter]);
+  }, [reviewRevision, statusFilter]);
 
   const openFile = async (file) => {
     const fileWindow = window.open('about:blank', '_blank');
@@ -113,7 +127,8 @@ export default function ExpertPage() {
     setReviewFileError('');
     try {
       await reviewSubmissionApi(reviewId, reviewVerdict, reviewComment);
-      setSubmissions((current) => current.filter((submission) => submission.id !== reviewId));
+      setLoading(true);
+      setReviewRevision((current) => current + 1);
       setSelectedTask(null);
       setReviewComment('');
       setSearchParams(statusFilter === 'on_review' ? {} : { status: statusFilter });
@@ -139,11 +154,11 @@ export default function ExpertPage() {
     <ExpertShell
       user={user}
       page={page}
-      pendingCount={statusFilter === 'on_review' ? reviews.length : 0}
+      pendingCount={reviewCounts.on_review}
       onLogout={handleLogout}
     >
         {page === 'profile' ? (
-          <ExpertProfile user={user} pendingCount={statusFilter === 'on_review' ? reviews.length : '—'} />
+          <ExpertProfile user={user} pendingCount={reviewCounts.on_review} />
         ) : page === 'matrix-editor' ? (
           <MatrixEditorPage />
         ) : page === 'matrix' ? (
@@ -170,12 +185,16 @@ export default function ExpertPage() {
         ) : (
           <ExpertReviewQueue
             reviews={reviews}
+            counts={reviewCounts}
             files={files}
             filesError={filesError}
             reviewsError={reviewsError}
-            loading={loading || loadedStatus !== statusFilter}
+            loading={loading}
             status={statusFilter}
-            onStatusChange={(status) => setSearchParams(status === 'on_review' ? {} : { status })}
+            onStatusChange={(status) => {
+              if (status !== statusFilter) setLoading(true);
+              setSearchParams(status === 'on_review' ? {} : { status });
+            }}
             onReview={(task) => {
               setReviewFileError('');
               setReviewComment('');

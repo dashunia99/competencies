@@ -2,18 +2,18 @@ import { useState } from 'react';
 import { formatDate, initials } from './expertApi';
 import { Notice, Status } from './ExpertUi';
 
-export default function ExpertReviewQueue({ reviews, files, filesError, reviewsError, loading, status, onStatusChange, onReview, onOpenFile }) {
+export default function ExpertReviewQueue({ reviews, counts, files, filesError, reviewsError, loading, status, onStatusChange, onReview, onOpenFile }) {
   const [query, setQuery] = useState('');
   const [stack, setStack] = useState('');
   const stacks = [...new Set(reviews.map((task) => task.stack).filter((value) => value && value !== '—'))];
   const filtered = reviews.filter((task) => (!stack || task.stack === stack) && `${task.title} ${task.submissions?.[0]?.authorFio}`.toLowerCase().includes(query.toLowerCase()));
   return <div className="ex-review-queue">
     <header><h1>Очередь ревью</h1><p className="ex-subtitle">Практические работы сотрудников, ожидающие технической проверки</p></header>
-    <div className="ex-stats">
-      <button className="ex-stat" aria-pressed={status === 'on_review'} onClick={() => onStatusChange('on_review')}><strong>{status === 'on_review' && !loading ? reviews.length : '—'}</strong><span>На проверке</span></button>
-      <button className="ex-stat" aria-pressed={status === 'returned'} onClick={() => onStatusChange('returned')}><strong>{status === 'returned' && !loading ? reviews.length : '—'}</strong><span>Возвращено</span></button>
-      <button className="ex-stat" aria-pressed={status === 'accepted'} onClick={() => onStatusChange('accepted')}><strong>{status === 'accepted' && !loading ? reviews.length : '—'}</strong><span>Принято</span></button>
-      <div className="ex-stat"><strong>{filesError ? '—' : files.length}</strong><span>Файлы решений</span></div>
+    <div className="ex-stats" aria-busy={loading}>
+      <button className="ex-stat" aria-pressed={status === 'on_review'} onClick={() => onStatusChange('on_review')}><strong>{counts.on_review}</strong><span>На проверке</span></button>
+      <button className="ex-stat" aria-pressed={status === 'returned'} onClick={() => onStatusChange('returned')}><strong>{counts.returned}</strong><span>Возвращено</span></button>
+      <button className="ex-stat" aria-pressed={status === 'accepted'} onClick={() => onStatusChange('accepted')}><strong>{counts.accepted}</strong><span>Принято</span></button>
+      <div className="ex-stat"><strong>{files.length}</strong><span>Файлы решений</span></div>
     </div>
 
     <div className="ex-toolbar"><div className="ex-tabs"><button className={`ex-tab ${!stack ? 'is-active' : ''}`} onClick={() => setStack('')}>Все стеки ({reviews.length})</button>{stacks.map((value) => <button key={value} className={`ex-tab ${stack === value ? 'is-active' : ''}`} onClick={() => setStack(value)}>{value} ({reviews.filter((task) => task.stack === value).length})</button>)}</div><input aria-label="Поиск по сотруднику или заданию" className="ex-input ex-search" placeholder="Поиск по сотруднику или заданию…" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
