@@ -36,7 +36,7 @@ export default function App() {
         )}
       />
       <Route
-        path="/admin/:page?"
+        path="/admin/:page?/:userId?"
         element={(
           <ProtectedRoute allowedRoles={['Администратор']}>
             <AdminPage />

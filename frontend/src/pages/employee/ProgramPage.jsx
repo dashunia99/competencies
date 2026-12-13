@@ -1,83 +1,138 @@
-export default function ProgramPage({ program, stack, expandedThemes, onToggleTheme, onNavigate, onOpenTask }) {
+import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
+
+const STATUS_LABELS = {
+  approved: 'Принято',
+  returned: 'Возвращено',
+  pending: 'На проверке',
+  in_progress: 'В процессе',
+  not_started: 'Не начато',
+  needs_help: 'Нужна помощь',
+};
+
+const STATUS_STYLES = {
+  approved: 'border-[#9BEFC0] bg-[#E4FBEF] text-[#087A3D]',
+  returned: 'border-[#FFB3BD] bg-[#FFF0F1] text-[#D8243F]',
+  pending: 'border-[#FFD36A] bg-[#FFF7DE] text-[#A95C00]',
+  in_progress: 'border-[#FFD36A] bg-[#FFF7DE] text-[#A95C00]',
+  not_started: 'border-[#E5E7EB] bg-[#F4F5F8] text-[#6C7382]',
+  needs_help: 'border-[#D1D5DB] bg-[#F4F5F8] text-[#6C7382]',
+};
+
+export default function ProgramPage({ program, stack, expandedThemes, onToggleTheme, onOpenTask }) {
   if (!program) return null;
 
+  const sections = program.themes.flatMap((theme) => theme.subthemes.flatMap((subtheme) => subtheme.sections));
+  const totalCount = sections.length;
+  const completedCount = sections.filter((section) => section.status === 'approved' || section.status === 'Принято').length;
+  const progress = totalCount ? Math.round((completedCount / totalCount) * 100) : 0;
+
   return (
-    <div className="space-y-6">
-      <button
-        type="button"
-        onClick={() => onNavigate('profile')}
-        className="flex items-center space-x-1 text-xs font-semibold text-slate-500 hover:text-slate-900"
-      >
-        <span>← В кабинет</span>
-      </button>
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-slate-900">{program.title}</h2>
-        <span className="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-          Стек: {stack}
-        </span>
-      </div>
+    <div className="space-y-5">
+      <header className="flex min-h-[108px] items-center justify-between gap-6 rounded-2xl border border-[#E5E7EB] bg-white px-7 py-5">
+        <div>
+          <h1 className="font-[Manrope] text-[24px] font-bold text-[#191A1C]">{program.title}</h1>
+          <p className="mt-1 text-sm text-[#6C7382]">{stack}</p>
+        </div>
+        <div className="w-[240px] shrink-0 rounded-xl border border-[#E5E7EB] px-4 py-3">
+          <div className="flex items-center justify-between text-xs text-[#191A1C]">
+            <span>Общий прогресс</span>
+            <span className="font-semibold">{progress}%</span>
+          </div>
+          <div
+            className="mt-2 h-2 overflow-hidden rounded-full bg-[#F1F2F4]"
+            role="progressbar"
+            aria-label="Общий прогресс программы"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${progress}%`,
+                background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)',
+              }}
+            />
+          </div>
+        </div>
+      </header>
+
       <div className="space-y-4">
         {program.themes.map((theme) => {
           const isExpanded = expandedThemes[theme.id] !== false;
+          const themeSections = theme.subthemes.flatMap((subtheme) => subtheme.sections);
           return (
-            <section key={theme.id} className="space-y-2">
+            <section key={theme.id} className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white">
               <button
                 type="button"
                 onClick={() => onToggleTheme(theme.id)}
-                className="flex w-full items-center justify-between rounded-xl bg-[#e9ecf1] px-5 py-3.5 text-left text-xs font-bold tracking-wide text-slate-800 transition-colors hover:bg-[#dfe3ea]"
+                aria-expanded={isExpanded}
+                className="flex min-h-[60px] w-full items-center gap-3 px-6 text-left text-sm font-semibold text-[#191A1C] transition-colors hover:bg-[#FAFAFB]"
               >
-                <span className="flex items-center space-x-2">
-                  <span className="text-slate-600">{isExpanded ? '▾' : '▸'}</span>
-                  <span>{theme.title}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] text-[#6C7382]">
+                  {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 </span>
-                <span className="text-[11px] font-medium text-slate-500">{theme.subthemes.length} подтемы</span>
+                <span className="flex-1">{theme.title}</span>
+                <span className="text-xs font-normal text-[#6C7382]">{themeSections.length} заданий</span>
               </button>
               {isExpanded && (
-                <div className="space-y-2 pl-2 transition-all">
+                <div className="space-y-3 border-t border-[#E5E7EB] p-4">
                   {theme.subthemes.map((subtheme) => (
-                    <section key={subtheme.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-                      <div className="flex items-center justify-between px-6 py-4">
-                        <div className="flex items-center space-x-4">
-                          <span className="w-6 text-xs font-semibold text-slate-400">{subtheme.number}</span>
-                          <span className="text-sm font-bold text-slate-900">{subtheme.title}</span>
-                        </div>
-                        <div className="flex items-center space-x-4">
-                          <span className="text-xs text-slate-400">план {subtheme.planTime}</span>
-                          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                            subtheme.status === 'Принято' ? 'bg-[#e7f7ed] text-[#1e8346]' :
-                            subtheme.status === 'Возвращено' ? 'bg-[#fdebee] text-[#cf2a45]' :
-                            subtheme.status === 'На проверке' ? 'bg-[#fef4e5] text-[#b47113]' :
-                            'bg-[#f0f2f5] text-slate-600'
-                          }`}>
-                            {subtheme.status}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="space-y-2.5 border-t border-slate-100 bg-slate-50/70 p-4 pl-12">
-                        <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                          Задания и материалы:
-                        </div>
-                        {subtheme.sections.map((section) => (
-                          <div key={section.id} className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-3.5 transition-colors hover:border-slate-300">
-                            <div>
-                              <div className="text-xs font-bold text-slate-900">{section.number} {section.title}</div>
-                              <div className="mt-0.5 flex items-center space-x-2 text-[11px] text-slate-500">
-                                <span>Компетенция: <strong>{section.competency}</strong></span>
-                                <span>•</span>
-                                <span>Материалов: {section.materials.length}</span>
-                              </div>
-                            </div>
+                    <div key={subtheme.id} className="space-y-3">
+                      {theme.subthemes.length > 1 && (
+                        <h2 className="px-2 pt-1 text-sm font-semibold text-[#191A1C]">
+                          {subtheme.number && `${subtheme.number} `}{subtheme.title}
+                        </h2>
+                      )}
+                      {subtheme.sections.map((section) => {
+                        const rawStatus = section.status;
+                        const status = STATUS_LABELS[rawStatus]
+                          ? rawStatus
+                          : rawStatus === 'Принято'
+                            ? 'approved'
+                            : rawStatus === 'Возвращено'
+                              ? 'returned'
+                              : rawStatus === 'На проверке'
+                                ? 'pending'
+                                : 'not_started';
+                        const label = STATUS_LABELS[status] || section.status || 'Не начато';
+                        const isNotStarted = status === 'not_started';
+                        return (
+                          <article
+                            key={section.id}
+                            className={`flex min-h-[66px] items-center gap-4 rounded-xl border px-5 py-3 ${
+                              isNotStarted ? 'border-[#191A1C]' : 'border-[#E5E7EB]'
+                            }`}
+                          >
+                            <span
+                              className={`flex h-8 min-w-8 items-center justify-center rounded-lg px-1 text-xs font-semibold ${
+                                isNotStarted ? 'text-white' : 'bg-[#F4F5F8] text-[#191A1C]'
+                              }`}
+                              style={isNotStarted ? { background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)' } : undefined}
+                            >
+                              {section.number}
+                            </span>
+                            <span className="min-w-0 flex-1 text-sm font-semibold text-[#191A1C]">{section.title}</span>
+                            <span className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs ${STATUS_STYLES[status] || STATUS_STYLES.not_started}`}>
+                              {label}
+                            </span>
                             <button
                               type="button"
                               onClick={() => onOpenTask(section.taskId)}
-                              className="whitespace-nowrap rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-slate-800"
+                              aria-label={`${isNotStarted ? 'Открыть' : 'Перейти к'} заданию ${section.number}`}
+                              className={`flex h-9 min-w-[84px] items-center justify-center rounded-lg border ${
+                                isNotStarted
+                                  ? 'border-transparent px-4 text-xs font-semibold text-white'
+                                  : 'border-[#E5E7EB] text-[#6C7382] hover:border-[#D1D5DB]'
+                              }`}
+                              style={isNotStarted ? { background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)' } : undefined}
                             >
-                              Открыть задание →
+                              {isNotStarted ? 'Открыть' : <ArrowRight className="h-4 w-4" />}
                             </button>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
+                          </article>
+                        );
+                      })}
+                    </div>
                   ))}
                 </div>
               )}

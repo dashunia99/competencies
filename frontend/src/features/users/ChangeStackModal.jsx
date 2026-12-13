@@ -1,3 +1,5 @@
+import Select from '../../components/ui/Select';
+
 export default function ChangeStackModal({
   user,
   stackOptions,
@@ -28,14 +30,14 @@ export default function ChangeStackModal({
             <label htmlFor="user-stack" className="mb-1 block text-xs font-semibold uppercase text-slate-700">
               Выберите технологическое направление:
             </label>
-            <select
+            <Select
               id="user-stack"
               value={selectedStackId}
-              onChange={(event) => onStackChange(Number(event.target.value))}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium outline-none"
-            >
-              {stackOptions.map((stack) => <option key={stack.id} value={stack.id}>{stack.name}</option>)}
-            </select>
+              onChange={onStackChange}
+              options={stackOptions.map((stack) => ({ value: stack.id, label: stack.name }))}
+              placeholder="Выберите направление"
+              disabled={stackOptions.length === 0}
+            />
             {stackOptions.length === 0 && <p className="mt-2 text-sm text-rose-700">В базе данных нет доступных направлений.</p>}
           </div>
           <div className="flex justify-end gap-2 pt-2">
