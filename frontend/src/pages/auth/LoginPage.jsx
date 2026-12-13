@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
-import webantLogo from '../../../design/Webant · фирменный логотип.png';
+import webantLogo from '../../assets/webant-logo.svg';
 
 function getLandingPage(role) {
   if (role === 'Администратор') return '/admin';
