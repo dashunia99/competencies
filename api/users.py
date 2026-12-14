@@ -29,6 +29,22 @@ class AssignProgramRequest(BaseModel):
     program_id: int
 
 
+def _validate_expert_assignment(db: Session, expert_id: Optional[int], role_name: Optional[str], user_id: Optional[int] = None):
+    if expert_id is None:
+        return
+    if role_name != "Сотрудник":
+        raise HTTPException(status_code=400, detail="Эксперта можно закрепить только за сотрудником")
+    expert = db.get(User, expert_id)
+    if not expert:
+        raise HTTPException(status_code=404, detail="Технический эксперт не найден")
+    if expert.id == user_id or not expert.is_active or not any(role.name == "Эксперт" for role in expert.roles):
+        raise HTTPException(status_code=400, detail="Выберите активного пользователя с ролью Эксперт")
+
+
+def _expert_fields(user: User) -> dict:
+    return {"expert_id": user.expert_id, "expert_name": user.expert.fio if user.expert else None}
+
+
 def _check_last_active_admin(user: User, db: Session) -> bool:
     """Проверяет, является ли пользователь последним активным администратором."""
     admin_role = db.query(Role).filter(Role.name == "Администратор").first()
@@ -50,6 +66,26 @@ def _check_last_active_admin(user: User, db: Session) -> bool:
         .count()
     )
     return active_admins_count <= 1
+
+
+
+def _user_response(user: User, role_name: Optional[str] = None) -> dict:
+    assigned_role = role_name if role_name is not None else (user.roles[0].name if user.roles else None)
+    return {
+        "id": user.id,
+        "fio": user.fio,
+        "email": user.email,
+        "stack_id": user.stack_id,
+        "grade_id": user.grade_id,
+        "expert_id": user.expert_id,
+        "expert_name": user.expert.fio if user.expert else None,
+        "position": user.position,
+        "start_date": user.start_date,
+        "role": assigned_role,
+        "stack": user.stack.name if user.stack else None,
+        "grade": user.grade.name if user.grade else None,
+        "is_active": user.is_active,
+    }
 
 
 # ============================================================================
@@ -83,7 +119,10 @@ def create_user(
         if not db.query(Grade).filter(Grade.id == user_data.grade_id).first():
             raise HTTPException(status_code=404, detail="Указанный грейд не найден")
 
+    _validate_expert_assignment(db, user_data.expert_id, user_data.role_name)
+
     new_user = User(
+        expert_id=user_data.expert_id,
         fio=user_data.fio,
         email=user_data.email,
         password=hash_password(user_data.password),
@@ -108,17 +147,7 @@ def create_user(
     db.refresh(new_user)
     assigned_role_name = role.name
 
-    return {
-        "id": new_user.id,
-        "fio": new_user.fio,
-        "email": new_user.email,
-        "position": new_user.position,
-        "start_date": new_user.start_date,
-        "role": assigned_role_name,
-        "stack": new_user.stack.name if new_user.stack else None,
-        "grade": new_user.grade.name if new_user.grade else None,
-        "is_active": new_user.is_active,
-    }
+    return _user_response(new_user, assigned_role_name)
 
 
 # ============================================================================
@@ -136,21 +165,7 @@ def get_all_users(
     users = db.query(User).all()
     result = []
     for u in users:
-        role_name = u.roles[0].name if u.roles else None
-        stack_name = u.stack.name if u.stack else None
-        grade_name = u.grade.name if u.grade else None
-        result.append({
-            "id": u.id,
-            "fio": u.fio,
-            "email": u.email,
-            "stack_id": u.stack_id,
-            "position": u.position,
-            "start_date": u.start_date,
-            "role": role_name,
-            "stack": stack_name,
-            "grade": grade_name,
-            "is_active": u.is_active,
-        })
+        result.append(_user_response(u))
     return result
 
 
@@ -186,22 +201,7 @@ def get_user_by_id(
     if not user:
         raise HTTPException(status_code=404, detail="Пользователь не найден")
 
-    role_name = user.roles[0].name if user.roles else None
-    stack_name = user.stack.name if user.stack else None
-    grade_name = user.grade.name if user.grade else None
-
-    return {
-        "id": user.id,
-        "fio": user.fio,
-        "email": user.email,
-        "stack_id": user.stack_id,
-        "position": user.position,
-        "start_date": user.start_date,
-        "role": role_name,
-        "stack": stack_name,
-        "grade": grade_name,
-        "is_active": user.is_active,
-    }
+    return _user_response(user)
 
 
 # ============================================================================
@@ -221,6 +221,15 @@ def update_user_profile(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+    if "expert_id" in payload.model_fields_set:
+        if not any(role.name == "Администратор" for role in current_user.roles):
+            raise HTTPException(status_code=403, detail="Только администратор может назначать эксперта")
+        target_role = payload.role_name or (user.roles[0].name if user.roles else None)
+        _validate_expert_assignment(db, payload.expert_id, target_role, user.id)
+        user.expert_id = payload.expert_id
+    if payload.role_name is not None and payload.role_name != "Сотрудник":
+        user.expert_id = None
 
     # Валидация внешних ключей
     if payload.stack_id is not None:
@@ -271,19 +280,7 @@ def update_user_profile(
 
     db.commit()
     db.refresh(user)
-
-    role_name = user.roles[0].name if user.roles else None
-    return {
-        "id": user.id,
-        "fio": user.fio,
-        "email": user.email,
-        "position": user.position,
-        "start_date": user.start_date,
-        "role": role_name,
-        "stack": user.stack.name if user.stack else None,
-        "grade": user.grade.name if user.grade else None,
-        "is_active": user.is_active,
-    }
+    return _user_response(user)
 
 
 # ============================================================================
@@ -321,19 +318,28 @@ def block_user(
     db.commit()
     db.refresh(user)
 
-    role_name = user.roles[0].name if user.roles else None
-    return {
-        "id": user.id,
-        "fio": user.fio,
-        "email": user.email,
-        "stack_id": user.stack_id,
-        "position": user.position,
-        "start_date": user.start_date,
-        "role": role_name,
-        "stack": user.stack.name if user.stack else None,
-        "grade": user.grade.name if user.grade else None,
-        "is_active": user.is_active,
-    }
+    return _user_response(user)
+
+
+@router.post(
+    "/{user_id}/unblock",
+    response_model=UserSchema,
+    summary="Разблокировать пользователя (только Администратор)",
+)
+def unblock_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(require_roles("Администратор")),
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+    user.is_active = True
+    db.commit()
+    db.refresh(user)
+
+    return _user_response(user)
 
 
 # ============================================================================

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
+import webantLogo from '../../assets/webant-logo.svg';
 
 function getLandingPage(role) {
   if (role === 'Администратор') return '/admin';
@@ -32,55 +33,59 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-xl">
-        <div className="mb-8 text-center">
-          <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-xl font-bold text-white shadow-md shadow-indigo-100">
-            W
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Webant Skills</h1>
-          <p className="mt-1 text-sm text-slate-500">Система управления матрицами компетенций</p>
+    <div className="flex min-h-screen items-center justify-center bg-[#F4F5F8] px-4 py-10 text-[#191A1C]">
+      <div className="-mt-10 w-full max-w-[440px]">
+        <div className="mb-6 flex items-center justify-center">
+          <img src={webantLogo} alt="Webant — Студия IT-разработки" className="h-auto w-[190px] object-contain" />
         </div>
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white px-8 py-8">
+          <h1 className="font-[Manrope] text-[24px] font-bold leading-tight">Вход в систему</h1>
+          <p className="mt-1 text-sm text-[#6C7382]">Платформа компетенций и онбординга Webant</p>
         {error && (
-          <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">
+          <p role="alert" className="mt-5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">
             {error}
           </p>
         )}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           <div>
-            <label htmlFor="login-email" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">Email</label>
+            <label htmlFor="login-email" className="mb-2 block text-sm font-medium">Корпоративный email</label>
             <input
               id="login-email"
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="name@webant.ru"
+              placeholder="Email"
               required
               autoComplete="username"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:bg-white focus:outline-none"
+              className="h-[44px] w-full rounded-xl border border-[#D1D5DB] px-4 text-sm outline-none transition-colors placeholder:text-[#98A2B3] focus:border-[#E60B7B]"
             />
           </div>
           <div>
-            <label htmlFor="login-password" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">Пароль</label>
+            <label htmlFor="login-password" className="mb-2 block text-sm font-medium">Пароль</label>
             <input
               id="login-password"
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="••••••••"
+              placeholder="Пароль"
               required
               autoComplete="current-password"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:bg-white focus:outline-none"
+              className="h-[44px] w-full rounded-xl border border-[#D1D5DB] px-4 text-sm outline-none transition-colors placeholder:text-[#98A2B3] focus:border-[#E60B7B]"
             />
           </div>
           <button
             type="submit"
             disabled={isLoggingIn}
-            className="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-medium text-white shadow-md shadow-indigo-100 transition-colors hover:bg-indigo-700 disabled:opacity-60"
+            className="mt-1 h-[44px] w-full rounded-xl text-sm font-semibold text-white transition-opacity disabled:opacity-60"
+            style={{ background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)' }}
           >
             {isLoggingIn ? 'Выполняется вход…' : 'Войти в систему'}
           </button>
         </form>
+        </div>
+        <p className="mt-6 text-center text-xs text-[#6C7382]">
+          Нет доступа? Обратитесь к администратору или HR-менеджеру Webant
+        </p>
       </div>
     </div>
   );

@@ -1,24 +1,11 @@
 import CompetencyTree from '../../features/matrix/CompetencyTree';
 
-export default function MatrixPage({ stack, grade, confirmedCount, inProgressCount, blocks }) {
+export default function MatrixPage({ stack, blocks }) {
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">Матрица компетенций: {stack}</h2>
-          <p className="text-sm text-slate-500">
-            Карта профессионального развития и подтвержденные навыки для грейда {grade}
-          </p>
-        </div>
-        <div className="flex items-center space-x-2">
-          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-            Подтверждено: {confirmedCount}
-          </span>
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
-            В процессе: {inProgressCount}
-          </span>
-        </div>
-      </div>
+    <div className="space-y-16">
+      <h1 className="max-w-[360px] font-[Manrope] text-[24px] font-bold leading-[1.2] text-[#191A1C]">
+        Матрица компетенций: {stack}
+      </h1>
       <CompetencyTree blocks={blocks} />
     </div>
   );

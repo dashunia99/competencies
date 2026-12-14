@@ -1,9 +1,16 @@
-import { useState, useEffect } from 'react';
+import { startTransition, useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { getMyOverviewApi, startAssignmentApi, submitTaskApi, uploadSubmissionFileApi } from '../../api';
+import {
+  getMatrixBlocksApi,
+  getMatrixCompetenciesApi,
+  getMyOverviewApi,
+  getUserProgressApi,
+  startAssignmentApi,
+  submitTaskApi,
+  uploadSubmissionFileApi,
+} from '../../api';
 import { useAuth } from '../../context/useAuth';
 import AppLayout from '../../components/layout/AppLayout';
-import { MATRICES } from '../../data/workspaceData';
 import ProfilePage from './ProfilePage';
 import MatrixPage from './MatrixPage';
 import ProgramPage from './ProgramPage';
@@ -23,6 +30,9 @@ function mapTaskStatus(status) {
 
 function mapOverviewTask(task, program, user) {
   const lastSubmission = task.last_submission;
+  const submissionHistory = task.submissions?.length
+    ? [...task.submissions].reverse()
+    : lastSubmission ? [lastSubmission] : [];
   return {
     id: task.id,
     stack: user.stack,
@@ -39,37 +49,53 @@ function mapOverviewTask(task, program, user) {
     materials: task.materials || [],
     startedAt: task.started_at,
     modifiedAt: lastSubmission?.submitted_at,
-    submissions: lastSubmission ? [{
-      id: lastSubmission.id,
-      attemptNumber: lastSubmission.attempt_number,
+    submissions: submissionHistory.map((submission) => ({
+      id: submission.id,
+      attemptNumber: submission.attempt_number,
       authorFio: user.fio,
-      date: lastSubmission.submitted_at
-        ? new Date(lastSubmission.submitted_at).toLocaleString('ru-RU')
+      date: submission.submitted_at
+        ? new Date(submission.submitted_at).toLocaleString('ru-RU')
         : '',
-      link: lastSubmission.link,
-      links: lastSubmission.link ? lastSubmission.link.split('\n').filter(Boolean) : [],
-      comment: lastSubmission.content,
-      verdict: mapTaskStatus(lastSubmission.status),
-      expertComment: lastSubmission.comment,
-    }] : [],
+      link: submission.link,
+      links: submission.link ? submission.link.split('\n').filter(Boolean) : [],
+      comment: submission.content,
+      files: (submission.files || []).map((file) => ({
+        id: file.id,
+        name: file.original_name,
+        size: file.size_bytes,
+      })),
+      verdict: mapTaskStatus(submission.status),
+      expertComment: submission.comment,
+      reviewerName: submission.reviewer_name || submission.expert_name || submission.reviewer?.fio,
+      reviewerRole: submission.reviewer_role || submission.expert_role,
+      reviewerEmail: submission.reviewer_email || submission.expert_email || submission.reviewer?.email,
+      reviewedAt: submission.reviewed_at,
+    })),
   };
 }
 
 export default function EmployeePage() {
   const { user: authenticatedUser, logout } = useAuth();
   const navigate = useNavigate();
-  const { page } = useParams();
+  const { page, taskId } = useParams();
   const [currentTimestamp, setCurrentTimestamp] = useState(APP_INITIAL_TIME);
   const [tasks, setTasks] = useState([]);
   const [assignedPrograms, setAssignedPrograms] = useState([]);
   const [overviewError, setOverviewError] = useState('');
+  const [overviewLoaded, setOverviewLoaded] = useState(false);
   const [taskActionError, setTaskActionError] = useState('');
+  const [matrixBlocks, setMatrixBlocks] = useState([]);
+  const [matrixError, setMatrixError] = useState('');
+  const [matrixLoading, setMatrixLoading] = useState(Boolean(authenticatedUser?.stack_id));
   const currentTab = EMPLOYEE_TABS.includes(page) ? page : 'profile';
-  const setCurrentTab = (tab) => navigate(`/employee/${tab}`);
+  const setCurrentTab = (tab) => startTransition(() => {
+    navigate(`/employee/${tab}`);
+    if (!['task_detail', 'task_submission'].includes(tab)) setSelectedTask(null);
+  });
 
   // Состояние выбранного задания и экрана
   const [selectedTask, setSelectedTask] = useState(null);
-  const [taskFilter, setTaskFilter] = useState('all');
+  const [taskFilter, setTaskFilter] = useState('todo');
 
   // Аккордеон тем программы обучения (раскрыты/свернуты)
   const [expandedThemes, setExpandedThemes] = useState({
@@ -89,12 +115,12 @@ export default function EmployeePage() {
   // Модальные окна
   const [submitLinks, setSubmitLinks] = useState(['']);
   const [submitFiles, setSubmitFiles] = useState([]);
+  const [submitAnswer, setSubmitAnswer] = useState('');
   const [submitComment, setSubmitComment] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [isSubmittingTask, setIsSubmittingTask] = useState(false);
   const [isUploadingFiles, setIsUploadingFiles] = useState(false);
   const [activeSubmissionId, setActiveSubmissionId] = useState(null);
-  const [taskReturnTab, setTaskReturnTab] = useState('program');
 
   const currentUser = authenticatedUser || { stack: null };
 
@@ -109,28 +135,91 @@ export default function EmployeePage() {
         }));
         const profile = { ...(authenticatedUser || {}), ...overview.profile };
         setAssignedPrograms(programs);
-        setTasks(programs.flatMap((program) => (
+        const overviewTasks = programs.flatMap((program) => (
           program.items
             .filter((item) => item.type === 'task' && item.id != null)
             .map((task) => mapOverviewTask(task, program, profile))
-        )));
+        ));
+        setTasks(overviewTasks);
+        if (taskId) {
+          setSelectedTask(overviewTasks.find((task) => task.id === Number(taskId)) || null);
+        }
         setOverviewError('');
       })
       .catch((requestError) => {
         if (active) setOverviewError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setOverviewLoaded(true);
       });
+    return () => {
+      active = false;
+    };
+  }, [authenticatedUser, taskId]);
+
+  useEffect(() => {
+    const stackId = authenticatedUser?.stack_id;
+    const userId = authenticatedUser?.id;
+    if (!stackId || !userId) return undefined;
+
+    let active = true;
+    Promise.all([
+      getMatrixBlocksApi(),
+      getMatrixCompetenciesApi(stackId),
+      getUserProgressApi(userId),
+    ])
+      .then(([blocks, competencies, progressRows]) => {
+        if (!active) return;
+        const progressByCompetency = new Map(
+          progressRows.map((row) => [row.competency_id, row.status]),
+        );
+        const visibleBlockIds = new Set();
+        const blocksById = new Map(blocks.map((block) => [block.id, block]));
+        competencies.forEach((competency) => {
+          let blockId = competency.block_id;
+          while (blockId != null && !visibleBlockIds.has(blockId)) {
+            visibleBlockIds.add(blockId);
+            blockId = blocksById.get(blockId)?.parent_id;
+          }
+        });
+
+        setMatrixBlocks(blocks
+          .filter((block) => visibleBlockIds.has(block.id))
+          .map((block) => ({
+            ...block,
+            competencies: competencies
+              .filter((competency) => competency.block_id === block.id)
+              .map((competency) => {
+                const progress = progressByCompetency.get(competency.id);
+                return {
+                  ...competency,
+                  grade: authenticatedUser.grade || '—',
+                  status: progress === 'completed' ? 'confirmed' : progress || 'not_started',
+                };
+              }),
+          })));
+        setMatrixError('');
+      })
+      .catch((requestError) => {
+        if (active) setMatrixError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setMatrixLoading(false);
+      });
+
     return () => {
       active = false;
     };
   }, [authenticatedUser]);
 
   useEffect(() => {
-    const taskPageWithoutSelection = ['task_detail', 'task_submission'].includes(page) && !selectedTask;
+    const taskPageWithoutSelection = ['task_detail', 'task_submission'].includes(page)
+      && (!taskId || (overviewLoaded && !selectedTask));
     if (!page || !EMPLOYEE_TABS.includes(page) || taskPageWithoutSelection) {
       const fallbackTab = taskPageWithoutSelection ? 'tasks' : 'profile';
       navigate(`/employee/${fallbackTab}`, { replace: true });
     }
-  }, [navigate, page, selectedTask]);
+  }, [navigate, overviewLoaded, page, selectedTask, taskId]);
 
   useEffect(() => {
     const timerId = window.setInterval(() => setCurrentTimestamp(Date.now()), 60000);
@@ -167,6 +256,7 @@ export default function EmployeePage() {
     setActiveSubmissionId(createSubmissionId());
     setSubmitLinks(['']);
     setSubmitFiles([]);
+    setSubmitAnswer('');
     setSubmitComment('');
     if (selectedTask.status === 'returned') {
       const startedAt = new Date().toISOString();
@@ -174,7 +264,7 @@ export default function EmployeePage() {
       setSelectedTask(resumedTask);
       setTasks((previousTasks) => previousTasks.map((task) => task.id === selectedTask.id ? resumedTask : task));
     }
-    setCurrentTab('task_submission');
+    navigate(`/employee/task_submission/${selectedTask.id}`);
   };
 
   // 2. СОТРУДНИК: Отправка домашки (сдача / пересдача)
@@ -182,7 +272,8 @@ export default function EmployeePage() {
     e.preventDefault();
     if (!selectedTask) return;
     const links = submitLinks.map((link) => link.trim()).filter(Boolean);
-    if (!submitComment.trim() && links.length === 0 && submitFiles.length === 0) {
+    const submissionContent = [submitAnswer.trim(), submitComment.trim()].filter(Boolean).join('\n\n');
+    if (!submissionContent && links.length === 0 && submitFiles.length === 0) {
       setSubmitError('Добавьте текстовый ответ, ссылку или файл.');
       return;
     }
@@ -210,7 +301,7 @@ export default function EmployeePage() {
       }
 
       const submission = await submitTaskApi(selectedTask.id, {
-        content: submitComment.trim() || undefined,
+        content: submissionContent || undefined,
         link: links.length ? links.join('\n') : undefined,
         fileKey: uploadedFiles[0]?.file_key,
         fileKeys: uploadedFiles.map((file) => file.file_key),
@@ -232,7 +323,7 @@ export default function EmployeePage() {
           name: file.filename || file.name,
           size: file.size_bytes ?? file.size,
         })),
-        comment: submitComment.trim(),
+        comment: submissionContent,
         verdict: 'pending',
         expertComment: ''
       };
@@ -257,9 +348,10 @@ export default function EmployeePage() {
 
       setSubmitLinks(['']);
       setSubmitFiles([]);
+      setSubmitAnswer('');
       setSubmitComment('');
       setActiveSubmissionId(null);
-      setCurrentTab('task_detail');
+      navigate(`/employee/task_detail/${selectedTask.id}`);
     } catch (error) {
       setSubmitError(error.message);
     } finally {
@@ -326,12 +418,14 @@ export default function EmployeePage() {
           number: task.number,
           title: task.title,
           competency: task.competency,
+          status: task.status,
+          planTime: task.planTime,
           materials: task.materials,
         })),
       }],
     }],
   } : null;
-  const employeeMatrix = currentUser.stack ? MATRICES[currentUser.stack] || [] : [];
+  const employeeMatrix = matrixBlocks;
   const employeeTasks = currentProgramTasks;
 
   // Динамический подсчет статистики по матрице
@@ -345,6 +439,7 @@ export default function EmployeePage() {
   // Фильтрация в табе "Мои задания"
   const filteredTasks = employeeTasks.filter((t) => {
     if (taskFilter === 'all') return true;
+    if (taskFilter === 'todo') return ['not_started', 'in_progress'].includes(t.status);
     if (taskFilter === 'in_progress') return t.status === 'in_progress';
     if (taskFilter === 'pending') return t.status === 'pending';
     if (taskFilter === 'approved') return t.status === 'approved';
@@ -363,9 +458,8 @@ export default function EmployeePage() {
   const openTaskFromSection = (taskId) => {
     const found = tasks.find((t) => t.id === taskId);
     if (found) {
-      setTaskReturnTab('program');
       setSelectedTask(found);
-      setCurrentTab('task_detail');
+      navigate(`/employee/task_detail/${taskId}`);
     }
   };
 
@@ -402,12 +496,23 @@ export default function EmployeePage() {
           return;
         }
         setCurrentTab(tab);
-        if (tab !== 'task_detail' && tab !== 'task_submission') setSelectedTask(null);
       }}
       onLogout={handleLogout}
     >
       {/* ОСНОВНОЙ КОНТЕНТ */}
-      <main className="flex-1 max-w-6xl w-full mx-auto p-8 space-y-6">
+      <main className={currentTab === 'profile'
+        ? 'mt-[56px] ml-[32px] mr-[48px] flex-1'
+        : currentTab === 'matrix'
+          ? 'mt-[24px] ml-[32px] mr-[32px] flex-1'
+          : currentTab === 'program'
+            ? 'mx-auto mt-[40px] w-full max-w-[1350px] flex-1 px-4 pb-10'
+            : currentTab === 'tasks'
+              ? 'mx-auto mt-[40px] w-full max-w-[1360px] flex-1 px-4 pb-10'
+              : currentTab === 'task_detail'
+                ? 'mx-auto mt-[32px] w-full max-w-[1060px] flex-1 px-4 pb-10'
+                : currentTab === 'task_submission'
+                  ? 'mx-[20px] mt-[40px] flex-1 pb-10'
+            : 'flex-1 max-w-6xl w-full mx-auto p-8 space-y-6'}>
         {overviewError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{overviewError}</p>}
 
         {/* ======================================================== */}
@@ -449,20 +554,31 @@ export default function EmployeePage() {
             {taskActionError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{taskActionError}</p>}
             <TaskDetailPage
               task={selectedTask}
-              returnTab={taskReturnTab}
+              relatedTasks={employeeTasks}
+              onSelectTask={(task) => {
+                setSelectedTask(task);
+                navigate(`/employee/task_detail/${task.id}`);
+              }}
               onBack={() => {
-                setSelectedTask(null);
-                setCurrentTab(taskReturnTab);
+                setCurrentTab('tasks');
+              }}
+              onBackToProgram={() => {
+                setCurrentTab('program');
               }}
               onStart={handleStartTask}
               onBeginSubmission={handleBeginSubmission}
             />
           </div>
         )}
+        {currentTab === 'task_detail' && !selectedTask && !overviewLoaded && (
+          <p className="text-sm text-slate-500">Загружаем карточку задания…</p>
+        )}
 
         {currentTab === 'task_submission' && selectedTask && (
           <TaskSubmissionPage
             task={selectedTask}
+            answer={submitAnswer}
+            onAnswerChange={setSubmitAnswer}
             comment={submitComment}
             onCommentChange={setSubmitComment}
             links={submitLinks}
@@ -476,7 +592,7 @@ export default function EmployeePage() {
             isSubmitting={isSubmittingTask}
             error={submitError}
             onSubmit={handleSubmitTask}
-            onCancel={() => setCurrentTab('task_detail')}
+            onCancel={() => navigate(`/employee/task_detail/${selectedTask.id}`)}
           />
         )}
 
@@ -494,9 +610,8 @@ export default function EmployeePage() {
             getTaskActualMinutes={getTaskActualMinutes}
             formatModifiedDate={formatModifiedDate}
             onOpenTask={(task) => {
-              setTaskReturnTab('tasks');
               setSelectedTask(task);
-              setCurrentTab('task_detail');
+              navigate(`/employee/task_detail/${task.id}`);
             }}
           />
         )}
@@ -505,13 +620,20 @@ export default function EmployeePage() {
         {/* 5. МАТРИЦА КОМПЕТЕНЦИЙ (ПОЛНОЦЕННОЕ ДЕРЕВО НАВЫКОВ)       */}
         {/* ======================================================== */}
         {currentTab === 'matrix' && (
-          <MatrixPage
-            stack={currentUser.stack}
-            grade={currentUser.grade}
-            confirmedCount={confirmedCount}
-            inProgressCount={inProgressCount}
-            blocks={employeeMatrix}
-          />
+          <div className="space-y-4">
+            {matrixError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{matrixError}</p>}
+            {matrixLoading ? (
+              <p className="text-sm text-slate-500">Загружаем матрицу компетенций…</p>
+            ) : (
+              <MatrixPage
+                stack={currentUser.stack}
+                grade={currentUser.grade}
+                confirmedCount={confirmedCount}
+                inProgressCount={inProgressCount}
+                blocks={employeeMatrix}
+              />
+            )}
+          </div>
         )}
 
       </main>

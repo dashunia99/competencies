@@ -12,6 +12,10 @@ export function getProgramsApi() {
   return apiFetch('/programs/');
 }
 
+export function getProgramDetailsApi(programId) {
+  return apiFetch(`/programs/${encodeURIComponent(programId)}`);
+}
+
 export function assignProgramToUserApi(userId, programId) {
   return apiFetch(`/users/${encodeURIComponent(userId)}/programs`, {
     method: 'POST',
@@ -26,6 +30,24 @@ export function updateUserProfileApi(userId, updates) {
   });
 }
 
+export function assignExpertToUserApi(userId, expertId) {
+  return apiFetch(`/users/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ expert_id: expertId }),
+  });
+}
+
 export function blockUserApi(userId) {
   return apiFetch(`/users/${userId}/block`, { method: 'POST' });
+}
+
+export function unblockUserApi(userId) {
+  return apiFetch(`/users/${userId}/unblock`, { method: 'POST' });
+}
+
+export function createUserApi(user) {
+  return apiFetch('/users/', {
+    method: 'POST',
+    body: JSON.stringify(user),
+  });
 }

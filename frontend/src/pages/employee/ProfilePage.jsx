@@ -1,116 +1,82 @@
-export default function ProfilePage({
-  user,
-  role,
-  program,
-  completedTasks,
-  totalTasks,
-  confirmedCount,
-  inProgressCount,
-  notStartedCount,
-  onNavigate,
-}) {
+import { ChevronDown, Mail } from 'lucide-react';
+
+function splitFio(fio = '') {
+  const parts = fio.trim().split(/\s+/).filter(Boolean);
+  return {
+    firstName: parts[0] || '',
+    lastName: parts.slice(1).join(' '),
+  };
+}
+
+export default function ProfilePage({ user }) {
+  const fioParts = splitFio(user?.fio);
+  const firstName = fioParts.firstName;
+  const lastName = fioParts.lastName;
+  const email = user?.email || '';
+  const initials = `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() || 'С';
+
+  const fieldClass = 'h-[48px] w-full rounded-xl border border-[#D1D5DB] px-4 text-sm text-[#191A1C] outline-none';
+
   return (
-    <div className="space-y-6">
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="flex items-center space-x-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-slate-200 text-lg font-bold text-slate-500">
-            {user.fio ? user.fio[0] : 'И'}
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">{user.fio}</h2>
-            <span className="mt-1 inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">
-              {user.role}
-            </span>
+    <div className="w-full">
+      <section className="flex items-center">
+        <div
+          className="flex h-[128px] w-[128px] shrink-0 items-center justify-center rounded-full p-[5px]"
+          style={{ background: 'linear-gradient(135deg, #F76B15 0%, #E60B7B 100%)' }}
+        >
+          <div className="flex h-full w-full items-center justify-center rounded-full border-[5px] border-white bg-[#191A1C] text-[28px] font-semibold text-white">
+            {initials}
           </div>
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-5 border-t border-slate-200 pt-5 md:grid-cols-4">
-          {role === 'Сотрудник' && (
-            <div>
-              <div className="text-xs text-slate-400">Направление</div>
-              <div className="mt-1 text-sm font-medium text-slate-900">{user.stack || 'Не назначено'}</div>
-            </div>
-          )}
-          <div>
-            <div className="text-xs text-slate-400">Грейд</div>
-            <div className="mt-1 text-sm font-medium text-slate-900">{user.grade}</div>
-          </div>
-          <div>
-            <div className="text-xs text-slate-400">Должность</div>
-            <div className="mt-1 text-sm font-medium text-slate-900">{user.position || '—'}</div>
-          </div>
-          <div>
-            <div className="text-xs text-slate-400">Дата начала работы</div>
-            <div className="mt-1 text-sm font-medium text-slate-900">{user.startDate}</div>
-          </div>
+        <div className="ml-7">
+          <h1 className="font-[Manrope] text-[32px] font-bold leading-tight text-[#191A1C]">{user?.fio || 'Сотрудник'}</h1>
+          <p className="mt-1 text-[16px] text-[#6C7382]">{email}</p>
         </div>
       </section>
 
-      {role === 'Сотрудник' && (
-        <>
-          <section className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">Моя программа</h3>
-            {!user.stack ? (
-              <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-                <h4 className="text-sm font-bold text-slate-900">Программа обучения пока не назначена</h4>
-                <p className="text-xs leading-relaxed text-slate-500">
-                  Эксперт или администратор назначит программу. Пока можно посмотреть матрицу компетенций.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900">{program?.title}</h4>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Пройдено {completedTasks} из {totalTasks} практических заданий
-                    </p>
-                  </div>
-                  <div className="flex space-x-2">
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('program')}
-                      className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
-                    >
-                      Открыть программу
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('tasks')}
-                      className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
-                    >
-                      Мои задания
-                    </button>
-                  </div>
-                </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-slate-900 transition-all"
-                    style={{ width: `${totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0}%` }}
-                  />
-                </div>
-              </div>
-            )}
-          </section>
+      <section className="mt-12 space-y-5">
+        <div className="grid grid-cols-2 gap-5">
+          <label className="block">
+            <span className="mb-2 block text-sm text-[#191A1C]">Имя</span>
+            <input className={fieldClass} value={firstName} readOnly />
+          </label>
+          <label className="block">
+            <span className="mb-2 block text-sm text-[#191A1C]">Фамилия</span>
+            <input className={fieldClass} value={lastName} readOnly />
+          </label>
+        </div>
 
-          <section className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">Матрица компетенций</h3>
-            <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-              <div className="grid grid-cols-3 gap-4 text-xs text-slate-900">
-                <div><strong className="block text-xl">{confirmedCount}</strong><span className="text-slate-500">Подтверждено</span></div>
-                <div><strong className="block text-xl">{inProgressCount}</strong><span className="text-slate-500">В процессе</span></div>
-                <div><strong className="block text-xl">{notStartedCount}</strong><span className="text-slate-500">Не оценено</span></div>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('matrix')}
-                className="inline-flex text-xs font-bold text-slate-900 hover:underline"
-              >
-                Открыть матрицу
-              </button>
-            </div>
-          </section>
-        </>
-      )}
+        <label className="block">
+          <span className="mb-2 block text-sm text-[#191A1C]">Почта</span>
+          <div className="relative">
+            <Mail className="absolute left-4 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-[#191A1C]" strokeWidth={1.8} />
+            <input className={`${fieldClass} pl-11`} value={email} readOnly />
+          </div>
+        </label>
+
+        <label className="block">
+          <span className="mb-2 block text-sm text-[#191A1C]">Направление</span>
+          <input className={fieldClass} value={user?.stack || 'Не назначено'} readOnly />
+        </label>
+
+        <label className="block">
+          <span className="mb-2 block text-sm text-[#191A1C]">Грейд</span>
+          <input className={fieldClass} value={user?.grade || '—'} readOnly />
+        </label>
+
+        <label className="block">
+          <span className="mb-2 block text-sm text-[#191A1C]">Должность</span>
+          <input className={fieldClass} value={user?.position || '—'} readOnly />
+        </label>
+
+        <label className="block">
+          <span className="mb-2 block text-sm text-[#191A1C]">Дата начала работы</span>
+          <div className="relative">
+            <input className={`${fieldClass} pr-11`} value={user?.startDate || '—'} readOnly />
+            <ChevronDown className="absolute right-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#6C7382]" strokeWidth={1.8} />
+          </div>
+        </label>
+      </section>
     </div>
   );
 }
