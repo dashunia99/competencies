@@ -13,6 +13,7 @@ class CreateUserSchema(BaseModel):
     start_date: Optional[date] = None   # Дата начала работы (формат YYYY-MM-DD)
     stack_id: Optional[int] = None      # ID стека
     grade_id: Optional[int] = None      # ID грейда
+    expert_id: Optional[int] = None     # Закрепленный эксперт
     role_name: Literal["Сотрудник", "Эксперт", "Администратор"]
 
 
@@ -24,6 +25,9 @@ class UserSchema(BaseModel):
     fio: str
     email: str
     stack_id: Optional[int] = None
+    grade_id: Optional[int] = None
+    expert_id: Optional[int] = None
+    expert_name: Optional[str] = None
     position: Optional[str] = None      # Должность
     start_date: Optional[date] = None   # Дата начала работы
     role: Optional[str] = None
@@ -45,4 +49,5 @@ class UpdateUserSchema(BaseModel):
     start_date: Optional[date] = None
     stack_id: Optional[int] = None      # Изменение направления
     grade_id: Optional[int] = None      # Изменение грейда
+    expert_id: Optional[int] = None     # Закрепленный эксперт; null снимает назначение
     role_name: Optional[Literal["Сотрудник", "Эксперт", "Администратор"]] = None

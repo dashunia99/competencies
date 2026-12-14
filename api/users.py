@@ -68,6 +68,26 @@ def _check_last_active_admin(user: User, db: Session) -> bool:
     return active_admins_count <= 1
 
 
+
+def _user_response(user: User, role_name: Optional[str] = None) -> dict:
+    assigned_role = role_name if role_name is not None else (user.roles[0].name if user.roles else None)
+    return {
+        "id": user.id,
+        "fio": user.fio,
+        "email": user.email,
+        "stack_id": user.stack_id,
+        "grade_id": user.grade_id,
+        "expert_id": user.expert_id,
+        "expert_name": user.expert.fio if user.expert else None,
+        "position": user.position,
+        "start_date": user.start_date,
+        "role": assigned_role,
+        "stack": user.stack.name if user.stack else None,
+        "grade": user.grade.name if user.grade else None,
+        "is_active": user.is_active,
+    }
+
+
 # ============================================================================
 # 1. СОЗДАНИЕ ПОЛЬЗОВАТЕЛЯ (Только Администратор)
 # ============================================================================
@@ -127,19 +147,7 @@ def create_user(
     db.refresh(new_user)
     assigned_role_name = role.name
 
-    return {
-        "id": new_user.id,
-        "fio": new_user.fio,
-        "email": new_user.email,
-        "stack_id": new_user.stack_id,
-        "position": new_user.position,
-        "start_date": new_user.start_date,
-        "role": assigned_role_name,
-        "stack": new_user.stack.name if new_user.stack else None,
-        "grade": new_user.grade.name if new_user.grade else None,
-        "is_active": new_user.is_active,
-        **_expert_fields(new_user),
-    }
+    return _user_response(new_user, assigned_role_name)
 
 
 # ============================================================================
@@ -157,22 +165,7 @@ def get_all_users(
     users = db.query(User).all()
     result = []
     for u in users:
-        role_name = u.roles[0].name if u.roles else None
-        stack_name = u.stack.name if u.stack else None
-        grade_name = u.grade.name if u.grade else None
-        result.append({
-            "id": u.id,
-            "fio": u.fio,
-            "email": u.email,
-            "stack_id": u.stack_id,
-            "position": u.position,
-            "start_date": u.start_date,
-            "role": role_name,
-            "stack": stack_name,
-            "grade": grade_name,
-            "is_active": u.is_active,
-            **_expert_fields(u),
-        })
+        result.append(_user_response(u))
     return result
 
 
@@ -208,23 +201,7 @@ def get_user_by_id(
     if not user:
         raise HTTPException(status_code=404, detail="Пользователь не найден")
 
-    role_name = user.roles[0].name if user.roles else None
-    stack_name = user.stack.name if user.stack else None
-    grade_name = user.grade.name if user.grade else None
-
-    return {
-        "id": user.id,
-        "fio": user.fio,
-        "email": user.email,
-        "stack_id": user.stack_id,
-        "position": user.position,
-        "start_date": user.start_date,
-        "role": role_name,
-        "stack": stack_name,
-        "grade": grade_name,
-        "is_active": user.is_active,
-        **_expert_fields(user),
-    }
+    return _user_response(user)
 
 
 # ============================================================================
@@ -303,21 +280,7 @@ def update_user_profile(
 
     db.commit()
     db.refresh(user)
-
-    role_name = user.roles[0].name if user.roles else None
-    return {
-        "id": user.id,
-        "fio": user.fio,
-        "email": user.email,
-        "stack_id": user.stack_id,
-        "position": user.position,
-        "start_date": user.start_date,
-        "role": role_name,
-        "stack": user.stack.name if user.stack else None,
-        "grade": user.grade.name if user.grade else None,
-        "is_active": user.is_active,
-        **_expert_fields(user),
-    }
+    return _user_response(user)
 
 
 # ============================================================================
@@ -355,20 +318,7 @@ def block_user(
     db.commit()
     db.refresh(user)
 
-    role_name = user.roles[0].name if user.roles else None
-    return {
-        "id": user.id,
-        "fio": user.fio,
-        "email": user.email,
-        "stack_id": user.stack_id,
-        "position": user.position,
-        "start_date": user.start_date,
-        "role": role_name,
-        "stack": user.stack.name if user.stack else None,
-        "grade": user.grade.name if user.grade else None,
-        "is_active": user.is_active,
-        **_expert_fields(user),
-    }
+    return _user_response(user)
 
 
 @router.post(
@@ -389,20 +339,7 @@ def unblock_user(
     db.commit()
     db.refresh(user)
 
-    role_name = user.roles[0].name if user.roles else None
-    return {
-        "id": user.id,
-        "fio": user.fio,
-        "email": user.email,
-        "stack_id": user.stack_id,
-        "position": user.position,
-        "start_date": user.start_date,
-        "role": role_name,
-        "stack": user.stack.name if user.stack else None,
-        "grade": user.grade.name if user.grade else None,
-        "is_active": user.is_active,
-        **_expert_fields(user),
-    }
+    return _user_response(user)
 
 
 # ============================================================================
