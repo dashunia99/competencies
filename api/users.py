@@ -29,6 +29,22 @@ class AssignProgramRequest(BaseModel):
     program_id: int
 
 
+def _validate_expert_assignment(db: Session, expert_id: Optional[int], role_name: Optional[str], user_id: Optional[int] = None):
+    if expert_id is None:
+        return
+    if role_name != "Сотрудник":
+        raise HTTPException(status_code=400, detail="Эксперта можно закрепить только за сотрудником")
+    expert = db.get(User, expert_id)
+    if not expert:
+        raise HTTPException(status_code=404, detail="Технический эксперт не найден")
+    if expert.id == user_id or not expert.is_active or not any(role.name == "Эксперт" for role in expert.roles):
+        raise HTTPException(status_code=400, detail="Выберите активного пользователя с ролью Эксперт")
+
+
+def _expert_fields(user: User) -> dict:
+    return {"expert_id": user.expert_id, "expert_name": user.expert.fio if user.expert else None}
+
+
 def _check_last_active_admin(user: User, db: Session) -> bool:
     """Проверяет, является ли пользователь последним активным администратором."""
     admin_role = db.query(Role).filter(Role.name == "Администратор").first()
@@ -51,17 +67,6 @@ def _check_last_active_admin(user: User, db: Session) -> bool:
     )
     return active_admins_count <= 1
 
-
-def _validate_expert_assignment(expert_id: int, db: Session) -> User:
-    expert = db.query(User).filter(User.id == expert_id).first()
-    if not expert:
-        raise HTTPException(status_code=404, detail="Выбранный эксперт не найден")
-    if not expert.is_active or not any(role.name == "Эксперт" for role in expert.roles):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Назначить можно только активного пользователя с ролью «Эксперт»",
-        )
-    return expert
 
 
 def _user_response(user: User, role_name: Optional[str] = None) -> dict:
@@ -114,15 +119,10 @@ def create_user(
         if not db.query(Grade).filter(Grade.id == user_data.grade_id).first():
             raise HTTPException(status_code=404, detail="Указанный грейд не найден")
 
-    if user_data.expert_id is not None:
-        if user_data.role_name != "Сотрудник":
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Технического эксперта можно назначить только сотруднику",
-            )
-        _validate_expert_assignment(user_data.expert_id, db)
+    _validate_expert_assignment(db, user_data.expert_id, user_data.role_name)
 
     new_user = User(
+        expert_id=user_data.expert_id,
         fio=user_data.fio,
         email=user_data.email,
         password=hash_password(user_data.password),
@@ -130,7 +130,6 @@ def create_user(
         start_date=user_data.start_date,
         stack_id=user_data.stack_id,
         grade_id=user_data.grade_id,
-        expert_id=user_data.expert_id,
         is_active=True,
     )
     db.add(new_user)
@@ -223,6 +222,15 @@ def update_user_profile(
     if not user:
         raise HTTPException(status_code=404, detail="Пользователь не найден")
 
+    if "expert_id" in payload.model_fields_set:
+        if not any(role.name == "Администратор" for role in current_user.roles):
+            raise HTTPException(status_code=403, detail="Только администратор может назначать эксперта")
+        target_role = payload.role_name or (user.roles[0].name if user.roles else None)
+        _validate_expert_assignment(db, payload.expert_id, target_role, user.id)
+        user.expert_id = payload.expert_id
+    if payload.role_name is not None and payload.role_name != "Сотрудник":
+        user.expert_id = None
+
     # Валидация внешних ключей
     if payload.stack_id is not None:
         if not db.query(Stack).filter(Stack.id == payload.stack_id).first():
@@ -231,20 +239,6 @@ def update_user_profile(
     if payload.grade_id is not None:
         if not db.query(Grade).filter(Grade.id == payload.grade_id).first():
             raise HTTPException(status_code=404, detail="Указанный грейд не найден")
-
-    current_role_name = user.roles[0].name if user.roles else None
-    target_role_name = payload.role_name or current_role_name
-    if "expert_id" in payload.model_fields_set:
-        if payload.expert_id is not None:
-            if target_role_name != "Сотрудник":
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Технического эксперта можно назначить только сотруднику",
-                )
-            _validate_expert_assignment(payload.expert_id, db)
-        user.expert_id = payload.expert_id
-    elif payload.role_name and payload.role_name != "Сотрудник":
-        user.expert_id = None
 
     if payload.fio is not None:
         user.fio = payload.fio

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { startTransition, useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   getMatrixBlocksApi,
@@ -88,7 +88,10 @@ export default function EmployeePage() {
   const [matrixError, setMatrixError] = useState('');
   const [matrixLoading, setMatrixLoading] = useState(Boolean(authenticatedUser?.stack_id));
   const currentTab = EMPLOYEE_TABS.includes(page) ? page : 'profile';
-  const setCurrentTab = (tab) => navigate(`/employee/${tab}`);
+  const setCurrentTab = (tab) => startTransition(() => {
+    navigate(`/employee/${tab}`);
+    if (!['task_detail', 'task_submission'].includes(tab)) setSelectedTask(null);
+  });
 
   // Состояние выбранного задания и экрана
   const [selectedTask, setSelectedTask] = useState(null);
@@ -118,7 +121,6 @@ export default function EmployeePage() {
   const [isSubmittingTask, setIsSubmittingTask] = useState(false);
   const [isUploadingFiles, setIsUploadingFiles] = useState(false);
   const [activeSubmissionId, setActiveSubmissionId] = useState(null);
-  const [taskReturnTab, setTaskReturnTab] = useState('program');
 
   const currentUser = authenticatedUser || { stack: null };
 
@@ -456,7 +458,6 @@ export default function EmployeePage() {
   const openTaskFromSection = (taskId) => {
     const found = tasks.find((t) => t.id === taskId);
     if (found) {
-      setTaskReturnTab('program');
       setSelectedTask(found);
       navigate(`/employee/task_detail/${taskId}`);
     }
@@ -495,7 +496,6 @@ export default function EmployeePage() {
           return;
         }
         setCurrentTab(tab);
-        if (tab !== 'task_detail' && tab !== 'task_submission') setSelectedTask(null);
       }}
       onLogout={handleLogout}
     >
@@ -560,11 +560,9 @@ export default function EmployeePage() {
                 navigate(`/employee/task_detail/${task.id}`);
               }}
               onBack={() => {
-                setSelectedTask(null);
                 setCurrentTab('tasks');
               }}
               onBackToProgram={() => {
-                setSelectedTask(null);
                 setCurrentTab('program');
               }}
               onStart={handleStartTask}
@@ -612,7 +610,6 @@ export default function EmployeePage() {
             getTaskActualMinutes={getTaskActualMinutes}
             formatModifiedDate={formatModifiedDate}
             onOpenTask={(task) => {
-              setTaskReturnTab('tasks');
               setSelectedTask(task);
               navigate(`/employee/task_detail/${task.id}`);
             }}

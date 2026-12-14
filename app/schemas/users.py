@@ -1,10 +1,11 @@
 from datetime import date
 from typing import Literal, Optional
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 # 1. Принимаем все поля по ТЗ COMP-17
 class CreateUserSchema(BaseModel):
+    expert_id: Optional[int] = Field(default=None, gt=0)
     fio: str
     email: EmailStr
     password: str
@@ -18,6 +19,8 @@ class CreateUserSchema(BaseModel):
 
 # 2. Отдаем расширенный профиль по ТЗ COMP-17
 class UserSchema(BaseModel):
+    expert_id: Optional[int] = None
+    expert_name: Optional[str] = None
     id: int
     fio: str
     email: str
@@ -40,6 +43,7 @@ class UserSchema(BaseModel):
 UserMeSchema = UserSchema
 
 class UpdateUserSchema(BaseModel):
+    expert_id: Optional[int] = Field(default=None, gt=0)
     fio: Optional[str] = None
     position: Optional[str] = None
     start_date: Optional[date] = None

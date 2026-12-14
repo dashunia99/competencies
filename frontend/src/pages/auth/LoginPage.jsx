@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
-import webantLogo from '../../../design/Webant · фирменный логотип.png';
+import webantLogo from '../../assets/webant-logo.svg';
 
 function getLandingPage(role) {
   if (role === 'Администратор') return '/admin';
@@ -54,26 +54,23 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="ui-employee@webant.ru"
+              placeholder="Email"
               required
               autoComplete="username"
-              className="h-[44px] w-full rounded-xl border border-[#D1D5DB] px-4 text-sm outline-none transition-colors placeholder:text-[#191A1C] focus:border-[#E60B7B]"
+              className="h-[44px] w-full rounded-xl border border-[#D1D5DB] px-4 text-sm outline-none transition-colors placeholder:text-[#98A2B3] focus:border-[#E60B7B]"
             />
           </div>
           <div>
-            <div className="mb-2 flex items-center justify-between">
-              <label htmlFor="login-password" className="text-sm font-medium">Пароль</label>
-              <button type="button" className="text-xs font-medium text-[#E60B7B]">Забыли пароль?</button>
-            </div>
+            <label htmlFor="login-password" className="mb-2 block text-sm font-medium">Пароль</label>
             <input
               id="login-password"
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="••••••••"
+              placeholder="Пароль"
               required
               autoComplete="current-password"
-              className="h-[44px] w-full rounded-xl border border-[#D1D5DB] px-4 text-sm outline-none transition-colors placeholder:text-[#191A1C] focus:border-[#E60B7B]"
+              className="h-[44px] w-full rounded-xl border border-[#D1D5DB] px-4 text-sm outline-none transition-colors placeholder:text-[#98A2B3] focus:border-[#E60B7B]"
             />
           </div>
           <button

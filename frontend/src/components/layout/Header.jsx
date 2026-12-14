@@ -1,5 +1,5 @@
 import { ChevronDown, LogOut, Search } from 'lucide-react';
-import webantLogo from '../../../design/Webant · фирменный логотип.png';
+import webantLogo from '../../assets/webant-logo.svg';
 
 const NAVIGATION = {
   Сотрудник: [
