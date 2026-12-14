@@ -58,10 +58,12 @@ class User(Base):
 
     grade_id = Column(Integer, ForeignKey('grades.id', ondelete='SET NULL'), nullable=True)
     stack_id = Column(Integer, ForeignKey('stacks.id', ondelete='SET NULL'), nullable=True)
+    expert_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
 
     # Связи
     grade = relationship("Grade")
     stack = relationship("Stack")
+    expert = relationship("User", remote_side=[id], foreign_keys=[expert_id])
     roles = relationship("Role", secondary="user_roles")
 
 
