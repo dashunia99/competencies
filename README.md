@@ -152,19 +152,46 @@ docker compose exec api alembic heads
 
 ## Данные для разработки
 
-Создать тестовые учётные записи сотрудника и эксперта:
+Единый способ наполнения для разработки (из корня проекта):
 
 ```powershell
-docker compose exec api python scripts/seed_test_accounts.py
+python -m alembic upgrade head
+python scripts/seed_dev_data.py
+python -m uvicorn main:app --reload
 ```
 
-Импортировать Android- и Flutter-матрицы из `data/competency_matrices/`:
+Docker Compose выполняет те же миграции и тот же сид перед запуском API:
 
 ```powershell
-docker compose exec api python scripts/db/seed_matrix.py
+docker compose up --build -d
 ```
 
-Повторный импорт матриц заменяет компетенции соответствующих стеков. Остальные скрипты описаны в `scripts/db/README.md`; `seed_demo_data.py` полностью пересоздаёт таблицы и допустим только для одноразовой локальной БД.
+Общий пароль всех демо-аккаунтов: **`WebantDemo2026!`**.
+
+| Email | Роль | Стек | Грейд | Эксперт |
+|---|---|---|---|---|
+| admin@webant.ru | Администратор | Python-backend | Senior | — |
+| expert@webant.ru | Эксперт | Python-backend | Senior | — |
+| employee@webant.ru | Сотрудник | Python-backend | Junior | expert@webant.ru |
+| expert-flutter@webant.ru | Эксперт | Flutter | Senior | — |
+| employee-flutter@webant.ru | Сотрудник | Flutter | Junior | expert-flutter@webant.ru |
+| expert-android@webant.ru | Эксперт | Android | Senior | — |
+| employee-android@webant.ru | Сотрудник | Android | Junior | expert-android@webant.ru |
+
+Сид импортирует Android/Flutter из `data/competency_matrices/`, добавляет базовую
+Python-компетенцию, материалы, задания, программы и назначения сотрудникам.
+Повторный запуск сохраняет существующие ID и прогресс, добавляет недостающее.
+Для перечисленных семи аккаунтов он восстанавливает пароль, роль и связи;
+остальные пользователи не изменяются. Существующие лишние демо-записи автоматически
+не удаляются, поэтому одинаковый исходный набор гарантируется для чистых баз.
+Запускайте сид только в базе разработки: Compose применяет его при каждом старте.
+
+Обычный Dockerfile выполняет миграции; для демо-наполнения отдельно запущенного
+образа задайте `SEED_DEV_DATA=1`. Для production оставьте значение `0` (по умолчанию).
+В демо-окружении задайте `INITIAL_ADMIN_EMAIL=admin@webant.ru` и
+`INITIAL_ADMIN_PASSWORD=WebantDemo2026!`, чтобы bootstrap использовал тот же аккаунт.
+При запуске вне Docker PostgreSQL указывается в `.env` через `localhost`,
+в Compose используется сервис `postgres`; это разные базы, их данные не копируются.
 
 ## Backup и восстановление
 

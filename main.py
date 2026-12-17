@@ -19,8 +19,8 @@ from api.competencies import router as competencies_router
 from api.matrices import router as matrices_router
 from api.content import router as content_router
 
-# Создаем таблицы в БД (если их еще нет)
-Base.metadata.create_all(bind=engine)
+# Схема создаётся миграциями Alembic перед запуском сервера.
+# Database schema is managed by Alembic before starting the application.
 
 
 # Жизненный цикл приложения (Lifespan)
@@ -80,8 +80,6 @@ def health_check(db: Session = Depends(get_db)):
         "database": db_status,
     }
 
-def health_check():
-    return {"status": "ok"}
 
 
 # StaticFiles is mounted last so API and documentation routes keep priority.

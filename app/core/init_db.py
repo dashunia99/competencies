@@ -36,6 +36,8 @@ def init_first_admin(db: Session) -> None:
     # 3. Проверяем, вдруг пользователь с таким email уже есть (например, без роли)
     existing_user = db.query(User).filter(User.email == admin_email).first()
     if existing_user:
+        if existing_user.roles:
+            raise RuntimeError("INITIAL_ADMIN_EMAIL belongs to an account with another role")
         # Если юзер уже есть — просто назначаем ему роль админа
         db.add(UserRole(user_id=existing_user.id, role_id=admin_role.id))
         db.commit()
