@@ -33,7 +33,7 @@ def upgrade() -> None:
         op.get_bind().execute(
             sa.text(
                 "INSERT INTO grades (name) "
-                "SELECT :grade_name "
+                "SELECT CAST(:grade_name AS VARCHAR) "
                 "WHERE NOT EXISTS (SELECT 1 FROM grades WHERE name = :grade_name)"
             ),
             {"grade_name": grade_name},

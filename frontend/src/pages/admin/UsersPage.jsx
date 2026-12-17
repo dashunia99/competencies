@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ChevronDown,
@@ -258,6 +259,42 @@ export default function UsersPage({
   const [stackFilter, setStackFilter] = useState('');
   const [page, setPage] = useState(0);
   const [menuUserId, setMenuUserId] = useState(null);
+  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
+  const menuButtonRef = useRef(null);
+  const menuRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (menuUserId === null) return undefined;
+
+    const positionMenu = () => {
+      const button = menuButtonRef.current;
+      const menu = menuRef.current;
+      if (!button || !menu) return;
+
+      const buttonRect = button.getBoundingClientRect();
+      const menuRect = menu.getBoundingClientRect();
+      const margin = 8;
+      const left = Math.max(
+        margin,
+        Math.min(buttonRect.right - menuRect.width, window.innerWidth - menuRect.width - margin),
+      );
+      const spaceBelow = window.innerHeight - buttonRect.bottom - margin;
+      const spaceAbove = buttonRect.top - margin;
+      const top = spaceBelow >= menuRect.height + 4 || spaceBelow >= spaceAbove
+        ? Math.min(buttonRect.bottom + 4, window.innerHeight - menuRect.height - margin)
+        : Math.max(margin, buttonRect.top - menuRect.height - 4);
+
+      setMenuPosition({ top, left });
+    };
+
+    positionMenu();
+    window.addEventListener('resize', positionMenu);
+    window.addEventListener('scroll', positionMenu, true);
+    return () => {
+      window.removeEventListener('resize', positionMenu);
+      window.removeEventListener('scroll', positionMenu, true);
+    };
+  }, [menuUserId]);
 
   const filteredUsers = useMemo(() => users.filter((user) => {
     const query = search.trim().toLocaleLowerCase('ru-RU');
@@ -434,15 +471,28 @@ export default function UsersPage({
                   <td className="relative px-2.5 py-3.5 text-right">
                     <button
                       type="button"
+                      ref={menuUserId === user.id ? menuButtonRef : null}
                       aria-label={`Действия: ${user.fio}`}
                       aria-expanded={menuUserId === user.id}
-                      onClick={() => setMenuUserId((current) => current === user.id ? null : user.id)}
+                      onClick={(event) => {
+                        if (menuUserId === user.id) {
+                          setMenuUserId(null);
+                          return;
+                        }
+                        menuButtonRef.current = event.currentTarget;
+                        setMenuUserId(user.id);
+                      }}
                       className="rounded-md p-1.5 text-[#697386] hover:bg-[#F2F4F7] hover:text-[#202226]"
                     >
                       <Ellipsis className="h-5 w-5" />
                     </button>
                     {menuUserId === user.id && (
-                      <div className="absolute right-4 top-12 z-20 w-48 rounded-lg border border-[#E5E9F0] bg-white p-1 text-left shadow-lg">
+                      createPortal(
+                        <div
+                          ref={menuRef}
+                          style={menuPosition}
+                          className="fixed z-50 max-h-[calc(100vh-1rem)] w-48 overflow-y-auto rounded-lg border border-[#E5E9F0] bg-white p-1 text-left shadow-lg"
+                        >
                         <button type="button" onClick={() => { onOpenUser(user); setMenuUserId(null); }} className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-[#F7F8FA]">Открыть карточку</button>
                         {user.role === 'Сотрудник' && (
                           <>
@@ -453,7 +503,9 @@ export default function UsersPage({
                         <button type="button" disabled={activeActionUserId === user.id} onClick={() => { onToggleActive(user); setMenuUserId(null); }} className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-[#F7F8FA] disabled:opacity-50">
                           {user.is_active ? 'Заблокировать' : 'Разблокировать'}
                         </button>
-                      </div>
+                        </div>,
+                        document.body,
+                      )
                     )}
                   </td>
                 </tr>

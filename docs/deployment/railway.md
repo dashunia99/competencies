@@ -62,8 +62,10 @@ Dockerfile выполняет двухэтапную сборку:
 
 ```env
 JWT_SECRET_KEY=<случайная строка длиной не менее 32 символов>
-INITIAL_ADMIN_EMAIL=<email первого администратора>
+INITIAL_ADMIN_EMAIL=admin@webant.ru
 INITIAL_ADMIN_PASSWORD=<уникальный пароль длиной не менее 12 символов>
+E2E_EXPERT_PASSWORD=<секрет пароля E2E-эксперта>
+E2E_EMPLOYEE_PASSWORD=<секрет пароля E2E-сотрудника>
 CORS_ALLOWED_ORIGINS=
 ```
 
@@ -75,7 +77,12 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 Frontend обслуживается тем же доменом, поэтому для штатного развёртывания `CORS_ALLOWED_ORIGINS` можно оставить пустым. Не загружайте `.env` в Git и не копируйте локальные MinIO/PostgreSQL пароли в Railway.
 
-Администратор создаётся при первом успешном запуске, если в БД ещё нет пользователя с ролью администратора. Последующее изменение `INITIAL_ADMIN_PASSWORD` не меняет пароль существующей учётной записи.
+При каждом старте приложение сверяет пароль `admin@webant.ru` с
+`INITIAL_ADMIN_PASSWORD`, гарантирует этому пользователю роль администратора и
+активный статус, а также синхронизирует пароли двух E2E-аккаунтов. Роли и
+активность уже существующих E2E-пользователей не меняются. Задайте все пароли
+как Railway secret variables; пароли не хранятся в исходном коде и обязательны
+для запуска.
 
 Итоговый список обязательных переменных сервиса:
 
@@ -84,6 +91,8 @@ DATABASE_URL
 JWT_SECRET_KEY
 INITIAL_ADMIN_EMAIL
 INITIAL_ADMIN_PASSWORD
+E2E_EXPERT_PASSWORD
+E2E_EMPLOYEE_PASSWORD
 S3_ENDPOINT_URL
 S3_PUBLIC_ENDPOINT_URL
 AWS_ACCESS_KEY_ID
@@ -133,7 +142,8 @@ PostgreSQL не требует Public Networking: приложение испо�
 1. Docker build frontend и backend;
 2. pre-deploy `alembic upgrade head`;
 3. запуск Uvicorn;
-4. bootstrap первого администратора;
+4. синхронизация трёх служебных аккаунтов и очистка allowlist старых тестовых
+   аккаунтов;
 5. healthcheck.
 
 Проверьте:

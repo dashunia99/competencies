@@ -47,6 +47,8 @@ DATABASE_URL=postgresql+psycopg://app:<тот-же-пароль>@postgres:5432/w
 JWT_SECRET_KEY=<случайная строка длиной не менее 32 символов>
 INITIAL_ADMIN_EMAIL=<email администратора>
 INITIAL_ADMIN_PASSWORD=<пароль администратора длиной не менее 12 символов>
+E2E_EXPERT_PASSWORD=<секрет пароля E2E-эксперта>
+E2E_EMPLOYEE_PASSWORD=<секрет пароля E2E-сотрудника>
 
 MINIO_ROOT_PASSWORD=<пароль локального MinIO>
 AWS_SECRET_ACCESS_KEY=<тот-же-пароль MinIO>
@@ -73,7 +75,8 @@ docker compose ps
 2. создаёт S3 bucket;
 3. выполняет `alembic upgrade head`;
 4. запускает FastAPI и собранный React;
-5. создаёт первого администратора, если администратора ещё нет.
+5. синхронизирует три служебные учётные записи, удаляет известные устаревшие
+   тестовые аккаунты и запускает API.
 
 ### 4. Проверить
 
@@ -95,7 +98,10 @@ docker compose logs --tail 100 api
 {"status":"ok","database":"connected"}
 ```
 
-Для входа используйте `INITIAL_ADMIN_EMAIL` и `INITIAL_ADMIN_PASSWORD`, указанные при первом запуске. После создания администратора изменение этих переменных не меняет пароль существующей учётной записи.
+`INITIAL_ADMIN_EMAIL` должен быть `admin@webant.ru`. При каждом старте хэш его
+пароля сверяется с `INITIAL_ADMIN_PASSWORD`; для двух E2E-аккаунтов используются
+`E2E_EXPERT_PASSWORD` и `E2E_EMPLOYEE_PASSWORD`. Храните эти значения только в
+`.env` или секретах платформы, не в исходном коде.
 
 ## Локальные сервисы
 
@@ -166,30 +172,28 @@ Docker Compose выполняет те же миграции и тот же си
 docker compose up --build -d
 ```
 
-Общий пароль всех демо-аккаунтов: **`WebantDemo2026!`**.
+Пароли для трёх учётных записей задаются переменными `INITIAL_ADMIN_PASSWORD`,
+`E2E_EXPERT_PASSWORD` и `E2E_EMPLOYEE_PASSWORD`.
 
 | Email | Роль | Стек | Грейд | Эксперт |
 |---|---|---|---|---|
-| admin@webant.ru | Администратор | Python-backend | Senior | — |
-| expert@webant.ru | Эксперт | Python-backend | Senior | — |
-| employee@webant.ru | Сотрудник | Python-backend | Junior | expert@webant.ru |
-| expert-flutter@webant.ru | Эксперт | Flutter | Senior | — |
-| employee-flutter@webant.ru | Сотрудник | Flutter | Junior | expert-flutter@webant.ru |
-| expert-android@webant.ru | Эксперт | Android | Senior | — |
-| employee-android@webant.ru | Сотрудник | Android | Junior | expert-android@webant.ru |
+| admin@webant.ru | Администратор | — | — | — |
+| e2e-expert-20261207@webant.ru | Эксперт | — | — | — |
+| e2e-employee-20261207@webant.ru | Сотрудник | Android (если назначен) | — | — |
 
-Сид импортирует Android/Flutter из `data/competency_matrices/`, добавляет базовую
-Python-компетенцию, материалы, задания, программы и назначения сотрудникам.
-Повторный запуск сохраняет существующие ID и прогресс, добавляет недостающее.
-Для перечисленных семи аккаунтов он восстанавливает пароль, роль и связи;
-остальные пользователи не изменяются. Существующие лишние демо-записи автоматически
-не удаляются, поэтому одинаковый исходный набор гарантируется для чистых баз.
-Запускайте сид только в базе разработки: Compose применяет его при каждом старте.
+Инициализация при старте синхронизирует эти учётные записи и очищает только
+allowlist устаревших тестовых аккаунтов, определённый в `app/core/init_db.py`.
+У E2E-аккаунтов сохраняются роль и активность; у администратора гарантируются
+роль администратора и активный статус. Связанные с удалёнными тестовыми
+пользователями файлы помечаются удалёнными, их объекты в MinIO не стираются.
+Сид импортирует Android/Flutter из `data/competency_matrices/` и добавляет
+материалы, задания и программы. Запускайте его только в базе разработки;
+Docker Compose выполняет его при каждом старте.
 
 Обычный Dockerfile выполняет миграции; для демо-наполнения отдельно запущенного
 образа задайте `SEED_DEV_DATA=1`. Для production оставьте значение `0` (по умолчанию).
-В демо-окружении задайте `INITIAL_ADMIN_EMAIL=admin@webant.ru` и
-`INITIAL_ADMIN_PASSWORD=WebantDemo2026!`, чтобы bootstrap использовал тот же аккаунт.
+Задайте `INITIAL_ADMIN_EMAIL=admin@webant.ru` и все три переменные паролей в
+локальном `.env` и в secret variables целевой платформы.
 При запуске вне Docker PostgreSQL указывается в `.env` через `localhost`,
 в Compose используется сервис `postgres`; это разные базы, их данные не копируются.
 

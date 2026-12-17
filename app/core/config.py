@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     jwt_secret_key: SecretStr = Field(min_length=32)
     initial_admin_email: str
     initial_admin_password: SecretStr = Field(min_length=12)
+    e2e_expert_password: SecretStr = Field(min_length=12)
+    e2e_employee_password: SecretStr = Field(min_length=12)
     cors_allowed_origins: str = ""
 
     S3_ENDPOINT_URL: str = "http://localhost:9000"
