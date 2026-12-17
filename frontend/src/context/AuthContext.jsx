@@ -28,7 +28,12 @@ export function AuthProvider({ children }) {
 
   const acceptUser = useCallback((payload) => {
     const normalizedUser = normalizeUser(payload);
-    setUser(normalizedUser);
+    setUser((previousUser) => (
+      previousUser
+        && Object.keys(normalizedUser).every((key) => Object.is(previousUser[key], normalizedUser[key]))
+        ? previousUser
+        : normalizedUser
+    ));
     setError('');
     return normalizedUser;
   }, []);
@@ -66,6 +71,8 @@ export function AuthProvider({ children }) {
     }
   }, [acceptUser]);
 
+  const refreshUser = useCallback(async () => acceptUser(await getMeApi()), [acceptUser]);
+
   const logout = useCallback(() => {
     removeToken();
     setUser(null);
@@ -78,8 +85,9 @@ export function AuthProvider({ children }) {
     loading,
     error,
     login,
+    refreshUser,
     logout,
-  }), [user, loading, error, login, logout]);
+  }), [user, loading, error, login, refreshUser, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

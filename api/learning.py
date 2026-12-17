@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -24,6 +25,13 @@ router = APIRouter(prefix="", tags=["Личный кабинет и задани
 MAX_ATTEMPTS = 2
 
 
+def _matches_user_stack(db: Session, competency_id: Optional[int], stack_id: Optional[int]) -> bool:
+    if competency_id is None or stack_id is None:
+        return True
+    competency = db.query(Competency).filter(Competency.id == competency_id).first()
+    return competency is None or competency.stack_id is None or competency.stack_id == stack_id
+
+
 # 1. Личный кабинет сотрудника
 @router.get("/users/me/overview", summary="Личный кабинет сотрудника")
 def get_my_overview(
@@ -34,7 +42,9 @@ def get_my_overview(
         "id": current_user.id,
         "fio": current_user.fio,
         "position": current_user.position,
+        "stack_id": current_user.stack_id,
         "stack": current_user.stack.name if current_user.stack else None,
+        "grade_id": current_user.grade_id,
         "grade": current_user.grade.name if current_user.grade else None,
         "start_date": current_user.start_date,
     }
@@ -60,6 +70,8 @@ def get_my_overview(
         for it in items:
             if it.material_id:
                 mat = db.query(Material).filter(Material.id == it.material_id).first()
+                if mat and not _matches_user_stack(db, mat.competency_id, current_user.stack_id):
+                    continue
                 mat_prog = db.query(UserMaterialProgress).filter(
                     UserMaterialProgress.user_id == current_user.id,
                     UserMaterialProgress.material_id == it.material_id,
@@ -74,6 +86,8 @@ def get_my_overview(
                 })
             else:
                 task = db.query(Task).filter(Task.id == it.task_id).first()
+                if task and not _matches_user_stack(db, task.competency_id, current_user.stack_id):
+                    continue
                 task_prog = db.query(UserTaskProgress).filter(
                     UserTaskProgress.user_id == current_user.id,
                     UserTaskProgress.task_id == it.task_id,
@@ -115,17 +129,29 @@ def get_my_overview(
                     db.query(Competency).filter(Competency.id == task.competency_id).first()
                     if task and task.competency_id else None
                 )
+                task_title = task.name if task else "Задание"
+                if (
+                    task
+                    and competency
+                    and competency.description
+                    and task.name == f"Практика: {competency.name}"
+                ):
+                    task_title = f"Практика: {competency.description}"
                 materials = (
-                    db.query(Material)
-                    .filter(Material.competency_id == competency.id)
-                    .order_by(Material.id)
-                    .all()
+                    [
+                        material
+                        for material in db.query(Material)
+                        .filter(Material.competency_id == competency.id)
+                        .order_by(Material.id)
+                        .all()
+                        if _matches_user_stack(db, material.competency_id, current_user.stack_id)
+                    ]
                     if competency else []
                 )
                 elements.append({
                     "type": "task",
                     "id": it.task_id,
-                    "name": task.name if task else "Задание",
+                    "name": task_title,
                     "description": task.description if task else None,
                     "competency": competency.name if competency else None,
                     "max_attempts": task.max_attempts if task else MAX_ATTEMPTS,
@@ -145,6 +171,7 @@ def get_my_overview(
             "id": prog.id,
             "name": prog.name,
             "description": prog.description,
+            "stack_id": current_user.stack_id,
             "status": up.status,
             "items": elements,
         })
