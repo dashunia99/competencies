@@ -3,6 +3,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Depends
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -85,5 +86,17 @@ def health_check(db: Session = Depends(get_db)):
 # StaticFiles is mounted last so API and documentation routes keep priority.
 frontend_dist = Path(__file__).resolve().parent / "frontend" / "dist"
 if frontend_dist.is_dir():
+    # BrowserRouter handles these URLs after the React entry page is loaded.
+    # Direct visits and refreshes must receive that page as well.
+    @app.get("/login", include_in_schema=False)
+    @app.get("/admin", include_in_schema=False)
+    @app.get("/admin/{frontend_path:path}", include_in_schema=False)
+    @app.get("/employee", include_in_schema=False)
+    @app.get("/employee/{frontend_path:path}", include_in_schema=False)
+    @app.get("/expert", include_in_schema=False)
+    @app.get("/expert/{frontend_path:path}", include_in_schema=False)
+    def frontend_page():
+        return FileResponse(frontend_dist / "index.html")
+
     app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
 

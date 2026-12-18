@@ -4,6 +4,9 @@ import { initials } from './expertApi';
 import './expert.css';
 import './expert-visual.css';
 import logoMark from './assets/webant-mark.svg';
+import StateErrorBoundary from '../../../components/states/StateErrorBoundary';
+import { Suspense } from 'react';
+import LoadingState from '../../../components/states/LoadingState';
 
 const navigation = [
   ['profile', 'Профиль'], ['reviews', 'Очередь ревью'], ['matrix', 'Матрица'],
@@ -28,7 +31,7 @@ export default function ExpertShell({ user, page, pendingCount, onLogout, childr
         </nav>
         <div className="ex-account"><span className="ex-avatar">{initials(user.fio)}</span><div><strong>{user.fio}</strong><small>{user.email || 'Технический эксперт'}</small></div><button className="ex-icon" onClick={onLogout} aria-label="Выйти"><LogOut size={17} /></button></div>
       </aside>
-      <main className="ex-main">{children}</main>
+      <main className="ex-main"><StateErrorBoundary><Suspense fallback={<LoadingState />}>{children}</Suspense></StateErrorBoundary></main>
     </div>
   );
 }

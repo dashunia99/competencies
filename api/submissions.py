@@ -16,6 +16,9 @@ from app.models.base import (
     UserProgress,
     Material,
     UserMaterialProgress,
+    Competency,
+    Stack,
+    ProgramCompetency,
 )
 from app.schemas.submissions import (
     ReviewSubmissionSchema,
@@ -24,6 +27,55 @@ from app.schemas.submissions import (
 )
 
 router = APIRouter(prefix="", tags=["Сдача и проверка заданий"])
+
+
+def _submission_stack(db: Session, submission: Submission):
+    def fields(stack, source):
+        return {
+            "stack_id": stack.id if stack else None,
+            "stack": stack.name if stack else None,
+            "stack_source": source,
+        }
+
+    task = submission.task
+    if task and task.competency_id is not None:
+        stack = (
+            db.query(Stack)
+            .join(Competency, Competency.stack_id == Stack.id)
+            .filter(Competency.id == task.competency_id)
+            .first()
+        )
+        if stack:
+            return fields(stack, "competency")
+
+    # Programs have no stack column. Infer only an unambiguous stack from
+    # their competencies and items; never choose an arbitrary first program.
+    program_ids = db.query(ProgramItem.program_id).filter(
+        ProgramItem.task_id == submission.task_id
+    )
+    assigned_program_ids = program_ids.join(
+        UserProgram, UserProgram.program_id == ProgramItem.program_id
+    ).filter(UserProgram.user_id == submission.user_id)
+    if assigned_program_ids.first() is not None:
+        program_ids = assigned_program_ids
+    competency_ids = db.query(ProgramCompetency.competency_id).filter(
+        ProgramCompetency.program_id.in_(program_ids)
+    )
+    task_competency_ids = db.query(Task.competency_id).join(
+        ProgramItem, ProgramItem.task_id == Task.id
+    ).filter(ProgramItem.program_id.in_(program_ids))
+    material_competency_ids = db.query(Material.competency_id).join(
+        ProgramItem, ProgramItem.material_id == Material.id
+    ).filter(ProgramItem.program_id.in_(program_ids))
+    stacks = db.query(Stack).join(
+        Competency, Competency.stack_id == Stack.id
+    ).filter(
+        Competency.id.in_(competency_ids.union(task_competency_ids, material_competency_ids))
+    ).distinct().all()
+    if len(stacks) == 1:
+        return fields(stacks[0], "program")
+    stack = submission.user.stack if submission.user else None
+    return fields(stack, "employee_fallback" if stack else "unknown")
 
 
 # ==========================================
@@ -180,11 +232,13 @@ def get_expert_queue(
 
     result = []
     for s in submissions:
+        stack_fields = _submission_stack(db, s)
         result.append({
             "id": s.id,
             "task_id": s.task_id,
             "employee_fio": s.user.fio if s.user else "Неизвестно",
-            "stack": s.user.stack.name if s.user and s.user.stack else "—",
+            **stack_fields,
+            "stack": stack_fields["stack"] or "—",
             "task_name": s.task.name if s.task else "Задание",
             "attempt_number": s.attempt_number,
             "link": s.link,
@@ -222,8 +276,10 @@ def get_submission_card(
         .all()
     )
 
+    stack_fields = _submission_stack(db, sub)
     return {
         "id": sub.id,
+        **stack_fields,
         "status": sub.status,
         "attempt_number": sub.attempt_number,
         "content": sub.content,
@@ -234,10 +290,13 @@ def get_submission_card(
             "id": sub.task.id,
             "name": sub.task.name,
             "description": sub.task.description,
+            "competency_id": sub.task.competency_id,
+            **stack_fields,
         } if sub.task else None,
         "employee": {
             "id": sub.user.id,
             "fio": sub.user.fio,
+            "stack_id": sub.user.stack_id,
             "stack": sub.user.stack.name if sub.user.stack else None,
             "grade": sub.user.grade.name if sub.user.grade else None,
         } if sub.user else None,

@@ -301,6 +301,17 @@ export default function TaskDetailPage({
   const topicNumber = task.number?.split('.')[0];
   const topicTasks = relatedTasks.filter((relatedTask) => relatedTask.number?.split('.')[0] === topicNumber);
   const navigationTasks = topicTasks.length ? topicTasks : [task];
+  const normalizeTitle = (value = '') => value.replace(/^Практика:\s*/i, '').replace(/[.\s]+$/, '').toLocaleLowerCase('ru-RU');
+  const repeatsTitle = normalizeTitle(task.competency) === normalizeTitle(task.title);
+  const defaultRules = 'Прикрепите файл или добавьте ссылку на результат.';
+  const materialTitle = (material) => {
+    const title = material.title || material.name || 'Учебный материал';
+    const prefix = 'Руководство: ';
+    return title.startsWith(prefix)
+      && normalizeTitle(task.competency).startsWith(normalizeTitle(title.slice(prefix.length)))
+      ? 'Руководство по теме задания'
+      : title;
+  };
   const taskRequirements = (task.taskCondition || task.description || task.title)
     .split(/\r?\n/)
     .map((requirement) => requirement.trim())
@@ -342,8 +353,8 @@ export default function TaskDetailPage({
       <div className="grid items-start gap-5 lg:grid-cols-[318px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
-            <h2 className="truncate border-b border-[#E5E7EB] pb-4 text-sm font-semibold text-[#191A1C]" title={task.competency}>
-              {task.competency || 'Программа обучения'}
+            <h2 className="border-b border-[#E5E7EB] pb-4 text-sm font-semibold text-[#191A1C]">
+              Задания программы
             </h2>
             <div className="mt-3 max-h-[132px] space-y-1.5 overflow-y-auto">
               {navigationTasks.map((relatedTask) => {
@@ -393,15 +404,15 @@ export default function TaskDetailPage({
           </section>
         </aside>
 
-        <section className="space-y-4">
-          <header className="flex min-h-[72px] items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white px-5 py-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <h1 className="truncate font-[Manrope] text-[24px] font-bold text-[#191A1C]" title={`${task.number} ${task.title}`}>
+        <section className="min-w-0 space-y-4">
+          <header className="flex min-h-[72px] flex-wrap items-start justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white px-5 py-4">
+            <div className="min-w-0 flex-1 space-y-2">
+              <h1 className="break-words font-[Manrope] text-[24px] font-bold text-[#191A1C]" title={`${task.number} ${task.title}`}>
                 {task.number} {task.title}
               </h1>
-              <span className="max-w-[155px] shrink-0 truncate text-xs text-[#6C7382]" title={task.competency}>
+              {!repeatsTitle && task.competency && <span className="block break-words text-xs text-[#6C7382]" title={task.competency}>
                 {task.competency}
-              </span>
+              </span>}
             </div>
             <span className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs ${statusStyle}`}>{statusLabel}</span>
           </header>
@@ -427,7 +438,7 @@ export default function TaskDetailPage({
                 >
                   <span className="flex min-w-0 items-center gap-2 text-[#191A1C]">
                     <ArrowDownToLine className="h-4 w-4 shrink-0 text-[#6C7382]" />
-                    <span className="truncate">{material.title || material.name || 'Учебный материал'}</span>
+                    <span className="min-w-0 break-words" title={material.title || material.name}>{materialTitle(material)}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1 text-xs text-[#6C7382]">
                     {formatMaterialType(material)}
@@ -442,15 +453,16 @@ export default function TaskDetailPage({
 
           <section className="space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-5">
             <h2 className="text-sm font-semibold text-[#191A1C]">2. Практическое задание</h2>
-            <ul className="space-y-2 text-sm leading-6 text-[#6C7382]">
-              {taskRequirements.map((requirement, index) => (
+            <p className="break-words text-sm leading-6 text-[#6C7382]">{taskRequirements[0]}</p>
+            {taskRequirements.length > 1 && <ul className="space-y-2 text-sm leading-6 text-[#6C7382]">
+              {taskRequirements.slice(1).map((requirement, index) => (
                 <li key={`${index}-${requirement}`} className="flex gap-2">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E60B7B]" />
-                  <span>{requirement}</span>
+                  <span className="min-w-0 break-words">{requirement}</span>
                 </li>
               ))}
-            </ul>
-            {task.rules && (
+            </ul>}
+            {task.rules && task.rules.trim() !== defaultRules && (
               <p className="border-t border-[#E5E7EB] pt-3 text-xs leading-5 text-[#6C7382]">{task.rules}</p>
             )}
             <div className="flex justify-end border-t border-[#E5E7EB] pt-4">

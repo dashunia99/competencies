@@ -130,6 +130,8 @@ def get_my_overview(
                     if task and task.competency_id else None
                 )
                 task_title = task.name if task else "Задание"
+                task_description = task.description if task else None
+                competency_title = competency.name if competency else None
                 if (
                     task
                     and competency
@@ -137,6 +139,28 @@ def get_my_overview(
                     and task.name == f"Практика: {competency.name}"
                 ):
                     task_title = f"Практика: {competency.description}"
+                if competency and competency.description and competency.name.endswith("..."):
+                    competency_title = competency.description
+                    # Expand only the exact seed-generated condition. Preserve
+                    # independently authored or edited task descriptions.
+                    if task_description == f"Подготовьте пример, демонстрирующий навык: {competency.name}":
+                        task_description = f"Подготовьте пример, демонстрирующий навык: {competency.description}"
+                if (
+                    task
+                    and competency
+                    and (competency.description or competency.name).startswith("Объясняет принципы ООП на примерах")
+                    and task.description in (
+                        f"Подготовьте пример, демонстрирующий навык: {competency.name}",
+                        f"Подготовьте пример, демонстрирующий навык: {competency.description}",
+                    )
+                ):
+                    task_description = (
+                        "Разработайте небольшую модель системы уведомлений, используя принципы ООП.\n"
+                        "Опишите общий контракт отправки уведомлений через интерфейс и реализуйте два способа отправки, например Email и SMS.\n"
+                        "Вынесите общее поведение в абстрактный класс. Покажите наследование и переопределение метода в конкретной реализации.\n"
+                        "Создайте сервис, который получает отправитель через композицию и работает с ним через общий интерфейс. Продемонстрируйте замену Email на SMS без изменения сервиса.\n"
+                        "В README объясните, чем в вашем решении отличаются интерфейс, абстрактный класс, наследование и композиция. Добавьте пример запуска и приложите ссылку на Pull Request при сдаче."
+                    )
                 materials = (
                     [
                         material
@@ -152,8 +176,8 @@ def get_my_overview(
                     "type": "task",
                     "id": it.task_id,
                     "name": task_title,
-                    "description": task.description if task else None,
-                    "competency": competency.name if competency else None,
+                    "description": task_description,
+                    "competency": competency_title,
                     "max_attempts": task.max_attempts if task else MAX_ATTEMPTS,
                     "status": task_prog.status if task_prog else "not_started",
                     "started_at": task_prog.started_at if task_prog else None,
