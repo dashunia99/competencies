@@ -328,7 +328,6 @@ export const INITIAL_TASKS = [
       {
         id: 1,
         attemptNumber: 1,
-        authorFio: 'Иванов Иван',
         date: 'Вчера, 14:30',
         link: 'https://github.com/webant/flutter-user/pull/1',
         comment: 'Реализовал инкапсуляцию и фабричный конструктор.',
@@ -357,7 +356,6 @@ export const INITIAL_TASKS = [
       {
         id: 2,
         attemptNumber: 1,
-        authorFio: 'Иванов Иван',
         date: 'Вчера, 17:15',
         link: 'https://github.com/webant/flutter-mixins/pull/3',
         comment: 'Добавил миксин логгера для репозиториев.',
@@ -387,7 +385,6 @@ export const INITIAL_TASKS = [
       {
         id: 3,
         attemptNumber: 1,
-        authorFio: 'Иванов Иван',
         date: 'Сегодня, 09:20',
         link: 'https://github.com/webant/dart-eventbus/pull/5',
         comment: 'Реализовал базовый EventBus на базе StreamController.broadcast.',
@@ -417,7 +414,6 @@ export const INITIAL_TASKS = [
       {
         id: 4,
         attemptNumber: 1,
-        authorFio: 'Иванов Иван',
         date: 'Сегодня, 11:45',
         link: 'https://github.com/webant/flutter-auth-bloc/pull/2',
         comment: 'Изолировал стейты AuthInitial, AuthLoading, AuthSuccess, AuthFailure. Ожидаю ревью.',
@@ -484,7 +480,6 @@ export const INITIAL_TASKS = [
       {
         id: 5,
         attemptNumber: 1,
-        authorFio: 'Иванов Иван',
         date: 'Вчера, 18:00',
         link: 'https://github.com/webant/android-solid/pull/1',
         comment: 'Разделил классы по SOLID.',
@@ -514,7 +509,6 @@ export const INITIAL_TASKS = [
       {
         id: 6,
         attemptNumber: 1,
-        authorFio: 'Иванов Иван',
         date: 'Сегодня, 10:10',
         link: 'https://github.com/webant/android-notes-mvvm/pull/4',
         comment: 'Изолировал фильтрацию во ViewModel через StateFlow.',

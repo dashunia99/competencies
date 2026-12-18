@@ -1,12 +1,12 @@
-# Database utility scripts
+# Development database initialization
 
-Ручные служебные скрипты для локальной разработки и обслуживания БД.
-Они не запускаются приложением автоматически.
+Run `python -m alembic upgrade head`, then `python scripts/seed_dev_data.py`
+from the repository root. `seed_matrix.py` is an internal importer, not a
+standalone command. It preserves existing competency IDs and progress.
 
-- `check_db.py` — выводит краткую сводку содержимого БД.
-- `init_admin.py` — устаревший ручной вариант создания администратора; production использует `core/init_db.py`.
-- `seed_matrix.py` — импортирует Android- и Flutter-матрицы из `data/competency_matrices/`.
-- `seed_programs_and_tasks.py` — создаёт демонстрационные программы, материалы и задания.
-- `seed_demo_data.py` — полностью пересоздаёт таблицы и предназначен только для одноразовой локальной демонстрационной БД.
-
-Перед запуском seed-скриптов обязательно проверьте `DATABASE_URL`. Никогда не запускайте `seed_demo_data.py` для БД с нужными данными.
+The application startup synchronizes the configured administrator and the two
+fixed E2E accounts. It removes only the explicit legacy test-account allowlist
+in `app/core/init_db.py`; unrelated accounts are preserved. E2E passwords must
+be supplied through `E2E_EXPERT_PASSWORD` and `E2E_EMPLOYEE_PASSWORD`. Use a
+development database for the optional matrix/program seed. See the root README
+for configuration details.

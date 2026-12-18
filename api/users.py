@@ -18,6 +18,11 @@ from app.models.base import (
     Stack,
     Grade,
     LearningProgram,
+    ProgramCompetency,
+    ProgramItem,
+    Competency,
+    Material,
+    Task,
     UserProgram,
 )
 from app.schemas.users import CreateUserSchema, UserSchema, UpdateUserSchema
@@ -43,6 +48,62 @@ def _validate_expert_assignment(db: Session, expert_id: Optional[int], role_name
 
 def _expert_fields(user: User) -> dict:
     return {"expert_id": user.expert_id, "expert_name": user.expert.fio if user.expert else None}
+
+
+def _program_stack_ids(db: Session, program_ids: List[int]) -> dict:
+    stack_ids = {program_id: set() for program_id in program_ids}
+    if not program_ids:
+        return stack_ids
+
+    program_competencies = (
+        db.query(ProgramCompetency.program_id, Competency.stack_id)
+        .join(Competency, Competency.id == ProgramCompetency.competency_id)
+        .filter(ProgramCompetency.program_id.in_(program_ids))
+        .all()
+    )
+    task_competencies = (
+        db.query(ProgramItem.program_id, Competency.stack_id)
+        .join(Task, Task.id == ProgramItem.task_id)
+        .join(Competency, Competency.id == Task.competency_id)
+        .filter(ProgramItem.program_id.in_(program_ids))
+        .all()
+    )
+    material_competencies = (
+        db.query(ProgramItem.program_id, Competency.stack_id)
+        .join(Material, Material.id == ProgramItem.material_id)
+        .join(Competency, Competency.id == Material.competency_id)
+        .filter(ProgramItem.program_id.in_(program_ids))
+        .all()
+    )
+
+    for program_id, stack_id in program_competencies + task_competencies + material_competencies:
+        if stack_id is not None:
+            stack_ids[program_id].add(stack_id)
+    return stack_ids
+
+
+def _sync_employee_programs(db: Session, user: User, stack_id: Optional[int], assigned_by: int) -> None:
+    program_ids = [program_id for (program_id,) in db.query(LearningProgram.id).all()]
+    program_stacks = _program_stack_ids(db, program_ids)
+    assignments = db.query(UserProgram).filter(UserProgram.user_id == user.id).all()
+    assigned_program_ids = {assignment.program_id for assignment in assignments}
+
+    for assignment in assignments:
+        assigned_stacks = program_stacks.get(assignment.program_id, set())
+        if stack_id not in assigned_stacks:
+            db.delete(assignment)
+            assigned_program_ids.discard(assignment.program_id)
+
+    if stack_id is None:
+        return
+
+    for program_id, assigned_stacks in program_stacks.items():
+        if stack_id in assigned_stacks and program_id not in assigned_program_ids:
+            db.add(UserProgram(
+                user_id=user.id,
+                program_id=program_id,
+                assigned_by=assigned_by,
+            ))
 
 
 def _check_last_active_admin(user: User, db: Session) -> bool:
@@ -222,10 +283,11 @@ def update_user_profile(
     if not user:
         raise HTTPException(status_code=404, detail="Пользователь не найден")
 
+    target_role = payload.role_name or (user.roles[0].name if user.roles else None)
+
     if "expert_id" in payload.model_fields_set:
         if not any(role.name == "Администратор" for role in current_user.roles):
             raise HTTPException(status_code=403, detail="Только администратор может назначать эксперта")
-        target_role = payload.role_name or (user.roles[0].name if user.roles else None)
         _validate_expert_assignment(db, payload.expert_id, target_role, user.id)
         user.expert_id = payload.expert_id
     if payload.role_name is not None and payload.role_name != "Сотрудник":
@@ -277,6 +339,9 @@ def update_user_profile(
         # Переназначаем роль
         db.query(UserRole).filter(UserRole.user_id == user.id).delete()
         db.add(UserRole(user_id=user.id, role_id=role.id))
+
+    if payload.stack_id is not None and target_role == "Сотрудник":
+        _sync_employee_programs(db, user, user.stack_id, current_user.id)
 
     db.commit()
     db.refresh(user)

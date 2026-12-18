@@ -75,7 +75,7 @@ function mapOverviewTask(task, program, user) {
 }
 
 export default function EmployeePage() {
-  const { user: authenticatedUser, logout } = useAuth();
+  const { user: authenticatedUser, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
   const { page, taskId } = useParams();
   const [currentTimestamp, setCurrentTimestamp] = useState(APP_INITIAL_TIME);
@@ -126,6 +126,26 @@ export default function EmployeePage() {
 
   useEffect(() => {
     let active = true;
+    const syncUser = () => {
+      refreshUser().catch((requestError) => {
+        if (active) setOverviewError(requestError.message);
+      });
+    };
+
+    syncUser();
+    window.addEventListener('focus', syncUser);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', syncUser);
+    };
+  }, [page, refreshUser]);
+
+  useEffect(() => {
+    let active = true;
+    setOverviewLoaded(false);
+    setAssignedPrograms([]);
+    setTasks([]);
+    setSelectedTask(null);
     getMyOverviewApi()
       .then((overview) => {
         if (!active) return;
@@ -160,9 +180,17 @@ export default function EmployeePage() {
   useEffect(() => {
     const stackId = authenticatedUser?.stack_id;
     const userId = authenticatedUser?.id;
-    if (!stackId || !userId) return undefined;
-
     let active = true;
+    setMatrixBlocks([]);
+    setMatrixError('');
+    if (!stackId || !userId) {
+      setMatrixLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setMatrixLoading(true);
     Promise.all([
       getMatrixBlocksApi(),
       getMatrixCompetenciesApi(stackId),
@@ -210,7 +238,7 @@ export default function EmployeePage() {
     return () => {
       active = false;
     };
-  }, [authenticatedUser]);
+  }, [authenticatedUser?.id, authenticatedUser?.stack_id, authenticatedUser?.grade]);
 
   useEffect(() => {
     const taskPageWithoutSelection = ['task_detail', 'task_submission'].includes(page)
@@ -394,18 +422,23 @@ export default function EmployeePage() {
     setIsUploadingFiles(false);
   };
 
-  const currentProgramData = assignedPrograms.find((program) => (
-    program.name.toLowerCase().includes((currentUser.stack || '').toLowerCase())
-    && program.items.some((item) => item.type === 'task')
-  )) || assignedPrograms.find((program) => program.items.some((item) => item.type === 'task'));
+  const currentProgramData = currentUser.stack_id == null
+    ? null
+    : assignedPrograms.find((program) => (
+      Number(program.stack_id) === Number(currentUser.stack_id)
+      && program.items.some((item) => item.type === 'task')
+    ));
   const currentProgramTasks = currentProgramData
     ? tasks.filter((task) => currentProgramData.items.some((item) => item.type === 'task' && item.id === task.id))
     : [];
+  const currentProgramTitle = currentProgramData
+    ? `Программа обучения ${currentUser.stack || currentProgramData.name}`
+    : '';
   const currentProgram = currentProgramData ? {
-    title: currentProgramData.name,
+    title: currentProgramTitle,
     themes: [{
       id: `program-${currentProgramData.id}`,
-      title: currentProgramData.name,
+      title: currentProgramTitle,
       subthemes: [{
         id: `program-${currentProgramData.id}-tasks`,
         number: '1',

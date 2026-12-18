@@ -47,6 +47,8 @@ DATABASE_URL=postgresql+psycopg://app:<тот-же-пароль>@postgres:5432/w
 JWT_SECRET_KEY=<случайная строка длиной не менее 32 символов>
 INITIAL_ADMIN_EMAIL=<email администратора>
 INITIAL_ADMIN_PASSWORD=<пароль администратора длиной не менее 12 символов>
+E2E_EXPERT_PASSWORD=<секрет пароля E2E-эксперта>
+E2E_EMPLOYEE_PASSWORD=<секрет пароля E2E-сотрудника>
 
 MINIO_ROOT_PASSWORD=<пароль локального MinIO>
 AWS_SECRET_ACCESS_KEY=<тот-же-пароль MinIO>
@@ -73,7 +75,8 @@ docker compose ps
 2. создаёт S3 bucket;
 3. выполняет `alembic upgrade head`;
 4. запускает FastAPI и собранный React;
-5. создаёт первого администратора, если администратора ещё нет.
+5. синхронизирует три служебные учётные записи, удаляет известные устаревшие
+   тестовые аккаунты и запускает API.
 
 ### 4. Проверить
 
@@ -95,7 +98,10 @@ docker compose logs --tail 100 api
 {"status":"ok","database":"connected"}
 ```
 
-Для входа используйте `INITIAL_ADMIN_EMAIL` и `INITIAL_ADMIN_PASSWORD`, указанные при первом запуске. После создания администратора изменение этих переменных не меняет пароль существующей учётной записи.
+`INITIAL_ADMIN_EMAIL` должен быть `admin@webant.ru`. При каждом старте хэш его
+пароля сверяется с `INITIAL_ADMIN_PASSWORD`; для двух E2E-аккаунтов используются
+`E2E_EXPERT_PASSWORD` и `E2E_EMPLOYEE_PASSWORD`. Храните эти значения только в
+`.env` или секретах платформы, не в исходном коде.
 
 ## Локальные сервисы
 
@@ -152,19 +158,44 @@ docker compose exec api alembic heads
 
 ## Данные для разработки
 
-Создать тестовые учётные записи сотрудника и эксперта:
+Единый способ наполнения для разработки (из корня проекта):
 
 ```powershell
-docker compose exec api python scripts/seed_test_accounts.py
+python -m alembic upgrade head
+python scripts/seed_dev_data.py
+python -m uvicorn main:app --reload
 ```
 
-Импортировать Android- и Flutter-матрицы из `data/competency_matrices/`:
+Docker Compose выполняет те же миграции и тот же сид перед запуском API:
 
 ```powershell
-docker compose exec api python scripts/db/seed_matrix.py
+docker compose up --build -d
 ```
 
-Повторный импорт матриц заменяет компетенции соответствующих стеков. Остальные скрипты описаны в `scripts/db/README.md`; `seed_demo_data.py` полностью пересоздаёт таблицы и допустим только для одноразовой локальной БД.
+Пароли для трёх учётных записей задаются переменными `INITIAL_ADMIN_PASSWORD`,
+`E2E_EXPERT_PASSWORD` и `E2E_EMPLOYEE_PASSWORD`.
+
+| Email | Роль | Стек | Грейд | Эксперт |
+|---|---|---|---|---|
+| admin@webant.ru | Администратор | — | — | — |
+| e2e-expert-20261207@webant.ru | Эксперт | — | — | — |
+| e2e-employee-20261207@webant.ru | Сотрудник | Android (если назначен) | — | — |
+
+Инициализация при старте синхронизирует эти учётные записи и очищает только
+allowlist устаревших тестовых аккаунтов, определённый в `app/core/init_db.py`.
+У E2E-аккаунтов сохраняются роль и активность; у администратора гарантируются
+роль администратора и активный статус. Связанные с удалёнными тестовыми
+пользователями файлы помечаются удалёнными, их объекты в MinIO не стираются.
+Сид импортирует Android/Flutter из `data/competency_matrices/` и добавляет
+материалы, задания и программы. Запускайте его только в базе разработки;
+Docker Compose выполняет его при каждом старте.
+
+Обычный Dockerfile выполняет миграции; для демо-наполнения отдельно запущенного
+образа задайте `SEED_DEV_DATA=1`. Для production оставьте значение `0` (по умолчанию).
+Задайте `INITIAL_ADMIN_EMAIL=admin@webant.ru` и все три переменные паролей в
+локальном `.env` и в secret variables целевой платформы.
+При запуске вне Docker PostgreSQL указывается в `.env` через `localhost`,
+в Compose используется сервис `postgres`; это разные базы, их данные не копируются.
 
 ## Backup и восстановление
 
