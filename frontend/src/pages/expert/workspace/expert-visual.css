@@ -5,14 +5,14 @@
 .expert-workspace { --ex-ink:#191a1c; --ex-line:#e1e5ed; --ex-muted:#737d91; font-family:'Expert Inter',Arial,sans-serif; }
 .ex-dialog { font-family:'Expert Inter',Arial,sans-serif; }
 .expert-workspace .ex-logo-mark { width:35px; height:30px; background:none; object-fit:contain; }
-.expert-workspace .ex-logo { gap:8px; margin-bottom:24px; }
-.expert-workspace .ex-logo strong { font-size:26px; letter-spacing:0; }
-.expert-workspace .ex-logo small { font-size:8px; }
+.expert-workspace .ex-logo { gap:8px; margin-bottom:44px; }
+.expert-workspace .ex-logo strong { font-size:27px; line-height:25px; letter-spacing:1px; }
+.expert-workspace .ex-logo small { font-size:9px; }
 .expert-workspace .ex-sidebar { font-family:'Expert Jakarta','Expert Inter',sans-serif; }
-.expert-workspace .ex-sidebar-search { border-radius:6px; height:38px; padding:8px 12px; margin-bottom:24px; font-size:13px; }
-.expert-workspace .ex-nav-link { padding:8px 10px; min-height:34px; font-size:13px; line-height:18px; border-radius:6px; }
-.expert-workspace .ex-navigation { gap:3px; }
-.expert-workspace .ex-account { padding-top:18px; }
+.expert-workspace .ex-sidebar-search { border-radius:12px; height:48px; padding:0 16px; margin-bottom:28px; font-size:14px; }
+.expert-workspace .ex-nav-link { height:43px; padding:0 12px; min-height:43px; font-size:15px; line-height:20px; border-radius:8px; }
+.expert-workspace .ex-navigation { gap:4px; }
+.expert-workspace .ex-account { padding-top:20px; gap:12px; }
 .expert-workspace .ex-main h1 { font-size:22px; line-height:30px; letter-spacing:-.4px; }
 .expert-workspace .ex-main h2 { font-size:20px; line-height:28px; letter-spacing:-.3px; }
 .expert-workspace .ex-button, .ex-dialog .ex-button { min-height:36px; border-radius:8px; padding:7px 12px; font-size:12px; line-height:20px; }
@@ -94,6 +94,8 @@
 .ex-task-create aside p { margin:0; }
 .ex-matrix-page { font-family:'Expert Manrope',Arial,sans-serif; }
 .ex-matrix-page > .ex-heading { margin-bottom:20px; }
+.ex-matrix-page > .ex-heading > div:first-child { flex:1 1 auto; min-width:0; }
+.ex-matrix-page > .ex-heading h1 { font-family:'Expert Manrope',Arial,sans-serif; font-size:22px; line-height:30px; font-weight:800; letter-spacing:-.4px; color:#191a1c; }
 .ex-matrix-page > .ex-heading .ex-actions { justify-content:flex-end; max-width:65%; }
 .ex-matrix-page > .ex-toolbar { margin:0 0 20px; }
 .ex-matrix-page .ex-tree { margin-top:20px; }
@@ -138,13 +140,13 @@
 .ex-panel-danger .ex-form-footer { border:0; padding:0; margin-top:22px; }
 .ex-panel-danger .ex-button.is-danger { background:#ef4444; color:white; border-color:#ef4444; }
 @media(min-width:1101px) {
-  .expert-workspace .ex-sidebar { width:240px; padding:24px 16px 20px; }
-  .expert-workspace .ex-main { margin-left:240px; padding:32px 36px 60px; }
-  .expert-workspace:has(.ex-review-queue) .ex-sidebar { width:272px; padding:28px 20px 22px; }
-  .expert-workspace:has(.ex-review-queue) .ex-main { margin-left:272px; padding:40px 48px 60px; }
+  .expert-workspace .ex-sidebar { width:290px; min-width:290px; flex:0 0 290px; padding:32px 20px; }
+  .expert-workspace .ex-main { margin-left:0; padding:32px 36px 60px; }
+  .expert-workspace:has(.ex-review-queue) .ex-sidebar { width:290px; min-width:290px; flex:0 0 290px; padding:32px 20px; }
+  .expert-workspace:has(.ex-review-queue) .ex-main { margin-left:0; padding:40px 48px 60px; }
   .expert-workspace:has(.ex-programs-page,.ex-task-bank,.ex-task-create) .ex-main { padding:28px 32px 60px; }
-  .expert-workspace:has(.ex-matrix-page.is-editing) .ex-sidebar { width:223px; }
-  .expert-workspace:has(.ex-matrix-page.is-editing) .ex-main { margin-left:223px; padding:32px 29px 60px; }
+  .expert-workspace:has(.ex-matrix-page.is-editing) .ex-sidebar { width:290px; min-width:290px; flex:0 0 290px; }
+  .expert-workspace:has(.ex-matrix-page.is-editing) .ex-main { margin-left:0; padding:32px 29px 60px; }
 }
 @media(max-width:1100px) {
   .ex-review-detail .ex-columns,.ex-task-create > .ex-columns,.ex-matrix-copy .ex-columns { grid-template-columns:1fr; }
@@ -210,7 +212,7 @@
 @media(min-width:1101px) {
  .expert-workspace:has(.ex-review-queue) .ex-main { padding-right:60px; }
  .expert-workspace:has(.ex-matrix-page:not(.is-editing)) .ex-main { padding:24px 32px 60px; }
- .ex-matrix-page:not(.is-editing) > .ex-heading h1 { max-width:320px; }
+ .ex-matrix-page:not(.is-editing) > .ex-heading h1 { max-width:none; }
  .ex-matrix-page:not(.is-editing) > .ex-heading { min-height:60px; margin-bottom:16px; }
  .ex-matrix-page:not(.is-editing) > .ex-toolbar { border-bottom:1px solid #e1e5ed; padding-bottom:16px; margin-bottom:16px; }
  .ex-matrix-page:not(.is-editing) .ex-tree { margin-top:16px; }
