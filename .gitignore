@@ -14,6 +14,7 @@ venv/
 .env
 .env.*
 !.env.example
+.env.local-backup
 
 # IDE and OS files
 .idea/

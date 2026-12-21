@@ -50,6 +50,7 @@ export default function ExpertPage() {
       taskId: submission.task_id,
       title: submission.task_name,
       stack: submission.stack,
+      stackId: submission.stack_id,
       attemptsUsed: submission.attempt_number,
       submittedAt: submission.submitted_at,
       submissions: [{

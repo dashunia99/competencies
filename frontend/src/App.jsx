@@ -1,4 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { Suspense } from 'react';
+import LoadingState from './components/states/LoadingState';
+import StateErrorBoundary from './components/states/StateErrorBoundary';
 import ProtectedRoute from './components/layout/ProtectedRoute';
 import LoginPage from './pages/auth/LoginPage';
 import EmployeePage from './pages/employee/EmployeePage';
@@ -8,7 +11,7 @@ import { useAuth } from './context/useAuth';
 
 function AuthenticatedLanding() {
   const { role, loading } = useAuth();
-  if (loading) return <p className="p-8 text-center text-sm text-slate-500">Проверяем авторизацию…</p>;
+  if (loading) return <LoadingState fullPage description="Проверяем авторизацию…" />;
   if (role === 'Администратор') return <Navigate to="/admin" replace />;
   if (role === 'Эксперт') return <Navigate to="/expert" replace />;
   if (role === 'Сотрудник') return <Navigate to="/employee" replace />;
@@ -17,6 +20,8 @@ function AuthenticatedLanding() {
 
 export default function App() {
   return (
+    <StateErrorBoundary fullPage>
+    <Suspense fallback={<LoadingState fullPage />}>
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route
@@ -46,5 +51,7 @@ export default function App() {
       <Route path="/" element={<AuthenticatedLanding />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
+    </StateErrorBoundary>
   );
 }
