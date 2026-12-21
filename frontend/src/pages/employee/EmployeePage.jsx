@@ -17,6 +17,9 @@ import ProgramPage from './ProgramPage';
 import TasksListPage from './TasksListPage';
 import TaskDetailPage from './TaskDetailPage';
 import TaskSubmissionPage from './TaskSubmissionPage';
+import LoadingState from '../../components/states/LoadingState';
+import ErrorState from '../../components/states/ErrorState';
+import TasksEmptyState from './TasksEmptyState';
 
 const APP_INITIAL_TIME = Date.now();
 const TASK_STATUS_PRIORITY = { returned: 0, needs_help: 1, in_progress: 2, not_started: 3, pending: 4, approved: 5 };
@@ -74,6 +77,15 @@ function mapOverviewTask(task, program, user) {
   };
 }
 
+function UnassignedSection({ title, children }) {
+  return (
+    <div className="rounded-2xl border border-[#E5E7EB] bg-white p-8">
+      <h1 className="font-[Manrope] text-[24px] font-bold text-[#191A1C]">{title}</h1>
+      <p className="mt-3 text-sm text-[#7D8592]">{children}</p>
+    </div>
+  );
+}
+
 export default function EmployeePage() {
   const { user: authenticatedUser, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
@@ -83,6 +95,12 @@ export default function EmployeePage() {
   const [assignedPrograms, setAssignedPrograms] = useState([]);
   const [overviewError, setOverviewError] = useState('');
   const [overviewLoaded, setOverviewLoaded] = useState(false);
+  const [overviewRevision, setOverviewRevision] = useState(0);
+  const retryOverview = () => {
+    setOverviewError('');
+    setOverviewLoaded(false);
+    setOverviewRevision((revision) => revision + 1);
+  };
   const [taskActionError, setTaskActionError] = useState('');
   const [matrixBlocks, setMatrixBlocks] = useState([]);
   const [matrixError, setMatrixError] = useState('');
@@ -143,6 +161,7 @@ export default function EmployeePage() {
   useEffect(() => {
     let active = true;
     setOverviewLoaded(false);
+    setOverviewError('');
     setAssignedPrograms([]);
     setTasks([]);
     setSelectedTask(null);
@@ -175,7 +194,7 @@ export default function EmployeePage() {
     return () => {
       active = false;
     };
-  }, [authenticatedUser, taskId]);
+  }, [authenticatedUser, taskId, overviewRevision]);
 
   useEffect(() => {
     const stackId = authenticatedUser?.stack_id;
@@ -238,7 +257,7 @@ export default function EmployeePage() {
     return () => {
       active = false;
     };
-  }, [authenticatedUser?.id, authenticatedUser?.stack_id, authenticatedUser?.grade]);
+  }, [authenticatedUser?.id, authenticatedUser?.stack_id, authenticatedUser?.grade, overviewRevision]);
 
   useEffect(() => {
     const taskPageWithoutSelection = ['task_detail', 'task_submission'].includes(page)
@@ -523,13 +542,7 @@ export default function EmployeePage() {
       user={currentUser}
       role="Сотрудник"
       activePage={currentTab}
-      onNavigate={(tab) => {
-        if (['program', 'tasks', 'matrix'].includes(tab) && !currentUser.stack) {
-          alert(tab === 'program' ? 'Программа пока не назначена администратором.' : 'Стек пока не назначен администратором.');
-          return;
-        }
-        setCurrentTab(tab);
-      }}
+      onNavigate={setCurrentTab}
       onLogout={handleLogout}
     >
       {/* ОСНОВНОЙ КОНТЕНТ */}
@@ -546,12 +559,7 @@ export default function EmployeePage() {
                 : currentTab === 'task_submission'
                   ? 'mx-[20px] mt-[40px] flex-1 pb-10'
             : 'flex-1 max-w-6xl w-full mx-auto p-8 space-y-6'}>
-        {overviewError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{overviewError}</p>}
-
-        {/* ======================================================== */}
-        {/* 1. ЛИЧНЫЙ КАБИНЕТ СОТРУДНИКА (ПО МАКЕТУ 02 И 02б)        */}
-        {/* ======================================================== */}
-        {currentTab === 'profile' && (
+        {currentTab === 'profile' ? (
           <ProfilePage
             user={currentUser}
             role="Сотрудник"
@@ -563,7 +571,21 @@ export default function EmployeePage() {
             notStartedCount={notStartedCount}
             onNavigate={setCurrentTab}
           />
-        )}
+        ) : currentTab === 'tasks' && currentUser.stack_id == null ? (
+          <TasksEmptyState />
+        ) : currentTab === 'program' && currentUser.stack_id == null ? (
+          <UnassignedSection title="Программа обучения">
+            Программа с практическими заданиями пока не назначена. Обратитесь к администратору.
+          </UnassignedSection>
+        ) : currentTab === 'matrix' && currentUser.stack_id == null ? (
+          <UnassignedSection title="Матрица компетенций">
+            Матрица компетенций пока не назначена. Обратитесь к администратору, чтобы вам назначили направление.
+          </UnassignedSection>
+        ) : overviewError ? (
+          <ErrorState onRetry={retryOverview} />
+        ) : !overviewLoaded ? (
+          <LoadingState />
+        ) : <>
 
         {/* ======================================================== */}
         {/* 2. ПРОГРАММА ОБУЧЕНИЯ (АККОРДЕОН В ТОЧНОСТИ ПО МАКЕТУ 03) */}
@@ -577,6 +599,11 @@ export default function EmployeePage() {
             onNavigate={setCurrentTab}
             onOpenTask={openTaskFromSection}
           />
+        )}
+        {currentTab === 'program' && !currentProgram && (
+          <UnassignedSection title="Программа обучения">
+            Программа с практическими заданиями пока не назначена. Обратитесь к администратору.
+          </UnassignedSection>
         )}
 
         {/* ======================================================== */}
@@ -602,9 +629,6 @@ export default function EmployeePage() {
               onBeginSubmission={handleBeginSubmission}
             />
           </div>
-        )}
-        {currentTab === 'task_detail' && !selectedTask && !overviewLoaded && (
-          <p className="text-sm text-slate-500">Загружаем карточку задания…</p>
         )}
 
         {currentTab === 'task_submission' && selectedTask && (
@@ -632,7 +656,7 @@ export default function EmployeePage() {
         {/* ======================================================== */}
         {/* 4. МОИ ЗАДАНИЯ (СПИСОК)                                   */}
         {/* ======================================================== */}
-        {currentTab === 'tasks' && !selectedTask && (
+        {currentTab === 'tasks' && !selectedTask && (employeeTasks.length === 0 ? <TasksEmptyState /> : (
           <TasksListPage
             stack={currentUser.stack}
             filter={taskFilter}
@@ -647,16 +671,17 @@ export default function EmployeePage() {
               navigate(`/employee/task_detail/${task.id}`);
             }}
           />
-        )}
+        ))}
 
         {/* ======================================================== */}
         {/* 5. МАТРИЦА КОМПЕТЕНЦИЙ (ПОЛНОЦЕННОЕ ДЕРЕВО НАВЫКОВ)       */}
         {/* ======================================================== */}
         {currentTab === 'matrix' && (
           <div className="space-y-4">
-            {matrixError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{matrixError}</p>}
-            {matrixLoading ? (
-              <p className="text-sm text-slate-500">Загружаем матрицу компетенций…</p>
+            {matrixError ? (
+              <ErrorState onRetry={retryOverview} />
+            ) : matrixLoading ? (
+              <LoadingState description="Загружаем матрицу компетенций…" />
             ) : (
               <MatrixPage
                 stack={currentUser.stack}
@@ -668,6 +693,7 @@ export default function EmployeePage() {
             )}
           </div>
         )}
+        </>}
 
       </main>
     </AppLayout>

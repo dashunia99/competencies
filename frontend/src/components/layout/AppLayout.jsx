@@ -1,4 +1,7 @@
 import Header from './Header';
+import StateErrorBoundary from '../states/StateErrorBoundary';
+import { Suspense } from 'react';
+import LoadingState from '../states/LoadingState';
 
 export default function AppLayout({ user, role, activePage, onNavigate, onLogout, pendingReviewCount, children }) {
   const hasSidebar = role === 'Сотрудник' || role === 'Администратор';
@@ -12,7 +15,7 @@ export default function AppLayout({ user, role, activePage, onNavigate, onLogout
         onLogout={onLogout}
         pendingReviewCount={pendingReviewCount}
       />
-      {children}
+      <StateErrorBoundary><Suspense fallback={<LoadingState />}>{children}</Suspense></StateErrorBoundary>
     </div>
   );
 }

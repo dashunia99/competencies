@@ -1,11 +1,12 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
+import LoadingState from '../states/LoadingState';
 
 export default function ProtectedRoute({ allowedRoles, children }) {
   const { loading, role } = useAuth();
 
   if (loading) {
-    return <p className="p-8 text-center text-sm text-slate-500">Проверяем авторизацию…</p>;
+    return <LoadingState fullPage description="Проверяем авторизацию…" />;
   }
   if (!role) return <Navigate to="/login" replace />;
   if (allowedRoles && !allowedRoles.includes(role)) {
