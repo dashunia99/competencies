@@ -1,7 +1,7 @@
 /* Figma 104:2089. These rules apply only while the program builder is visible. */
 .expert-workspace:has(.ex-program-builder) { --builder-border:#e1e5ed; --builder-text:#18181b; --builder-muted:#606779; --builder-group:#f6f7f9; --builder-row:#f8f9fb; --builder-mint:#ccfbf1; --builder-mint-text:#0f766e; }
-.expert-workspace:has(.ex-program-builder) .ex-sidebar { width:240px; padding:24px 14px 20px; }
-.ex-main:has(> .ex-program-builder) { margin-left:240px; padding:36px 36px 60px 30px; }
+.expert-workspace:has(.ex-program-builder) .ex-sidebar { width:290px; min-width:290px; flex:0 0 290px; padding:32px 20px; }
+.ex-main:has(> .ex-program-builder) { margin-left:0; padding:36px 36px 60px 30px; }
 .ex-program-builder { color:var(--builder-text); font-size:14px; line-height:1.4; }
 .ex-builder-breadcrumb { display:inline-flex; gap:9px; color:var(--builder-muted); font-size:13px; line-height:20px; text-decoration:none; margin:0 6px 16px; }
 .ex-builder-breadcrumb:hover { color:var(--builder-text); }
