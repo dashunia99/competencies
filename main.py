@@ -1,7 +1,8 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -67,7 +68,6 @@ app.include_router(content_router, prefix="/api/v1")
 
 # Честная проверка жизнеспособности (проверяем жива ли база данных)
 @app.get("/api/v1/health", tags=["Служебное"], summary="Проверка живости сервиса")
-
 def health_check(db: Session = Depends(get_db)):
     try:
         db.execute(text("SELECT 1"))
@@ -81,9 +81,21 @@ def health_check(db: Session = Depends(get_db)):
     }
 
 
-
-# StaticFiles is mounted last so API and documentation routes keep priority.
+# SPA-fallback для React Router + раздача статики из frontend/dist
 frontend_dist = Path(__file__).resolve().parent / "frontend" / "dist"
-if frontend_dist.is_dir():
-    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
 
+if frontend_dist.is_dir():
+    assets_dir = frontend_dist / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @app.get("/{full_path:path}")
+    async def serve_spa(full_path: str):
+        if full_path.startswith(("api/", "docs", "redoc", "openapi.json")):
+            raise HTTPException(status_code=404, detail="Not Found")
+
+        file_path = frontend_dist / full_path
+        if full_path and file_path.is_file():
+            return FileResponse(file_path)
+
+        return FileResponse(frontend_dist / "index.html")
