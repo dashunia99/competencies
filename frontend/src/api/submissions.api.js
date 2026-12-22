@@ -1,4 +1,4 @@
-import { apiFetch } from './client';
+import { apiFetch, apiJson } from './client';
 
 export async function uploadSubmissionFileApi(file, entityId, entityType = 'submission') {
   const formData = new FormData();
@@ -29,15 +29,12 @@ export function getSubmissionFilesApi() {
 }
 
 export function submitTaskApi(taskId, { content, link, fileKey, fileKeys } = {}) {
-  return apiFetch('/submissions', {
-    method: 'POST',
-    body: JSON.stringify({
-      task_id: taskId,
-      content,
-      link,
-      file_key: fileKey,
-      file_keys: fileKeys,
-    }),
+  return apiJson('/submissions', 'POST', {
+    task_id: taskId,
+    content,
+    link,
+    file_key: fileKey,
+    file_keys: fileKeys,
   });
 }
 
@@ -46,12 +43,9 @@ export function startAssignmentApi(taskId) {
 }
 
 export function reviewSubmissionApi(submissionId, status, comment) {
-  return apiFetch(`/submissions/${encodeURIComponent(submissionId)}/review`, {
-    method: 'POST',
-    body: JSON.stringify({
-      decision: status === 'approved' ? 'accepted' : 'returned',
-      comment,
-    }),
+  return apiJson(`/submissions/${encodeURIComponent(submissionId)}/review`, 'POST', {
+    decision: status === 'approved' ? 'accepted' : 'returned',
+    comment,
   });
 }
 

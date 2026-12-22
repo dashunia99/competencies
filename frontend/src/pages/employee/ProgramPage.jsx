@@ -1,4 +1,5 @@
 import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
+import { GRADIENT_STYLE } from '../../constants/ui';
 
 const STATUS_LABELS = {
   approved: 'Принято',
@@ -50,7 +51,7 @@ export default function ProgramPage({ program, stack, expandedThemes, onToggleTh
               className="h-full rounded-full"
               style={{
                 width: `${progress}%`,
-                background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)',
+                ...GRADIENT_STYLE,
               }}
             />
           </div>
@@ -108,7 +109,7 @@ export default function ProgramPage({ program, stack, expandedThemes, onToggleTh
                               className={`row-span-2 flex h-8 min-w-8 items-center justify-center rounded-lg px-1 text-xs font-semibold sm:row-span-1 ${
                                 isNotStarted ? 'text-white' : 'bg-[#F4F5F8] text-[#191A1C]'
                               }`}
-                              style={isNotStarted ? { background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)' } : undefined}
+                              style={isNotStarted ? GRADIENT_STYLE : undefined}
                             >
                               {section.number}
                             </span>
@@ -126,7 +127,7 @@ export default function ProgramPage({ program, stack, expandedThemes, onToggleTh
                                     ? 'border-transparent px-4 text-xs font-semibold text-white'
                                     : 'border-[#E5E7EB] text-[#6C7382] hover:border-[#D1D5DB]'
                                 }`}
-                                style={isNotStarted ? { background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)' } : undefined}
+                                style={isNotStarted ? GRADIENT_STYLE : undefined}
                               >
                                 {isNotStarted ? 'Открыть' : <ArrowRight className="h-4 w-4" />}
                               </button>

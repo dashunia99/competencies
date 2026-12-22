@@ -1,15 +1,6 @@
 import { ArrowDownToLine, ArrowLeft, ArrowUpRight, FileText } from 'lucide-react';
-
-const STATUS = {
-  approved: ['Принято', 'border-[#9BEFC0] bg-[#E4FBEF] text-[#087A3D]'],
-  returned: ['Возвращено', 'border-[#FFB3BD] bg-[#FFF0F1] text-[#D8243F]'],
-  pending: ['На проверке', 'border-[#FFD36A] bg-[#FFF7DE] text-[#A95C00]'],
-  needs_help: ['Требуется помощь', 'border-[#FFB3BD] bg-[#FFF0F1] text-[#D8243F]'],
-  in_progress: ['В работе', 'border-[#8CE8D8] bg-[#DDFBF6] text-[#008578]'],
-  not_started: ['Не начато', 'border-[#E5E7EB] bg-[#F4F5F8] text-[#6C7382]'],
-};
-
-const GRADIENT_STYLE = { background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)' };
+import { STATUS_LABELS, STATUS_STYLES } from './taskStatus';
+import { GRADIENT_STYLE } from '../../constants/ui';
 
 function formatMaterialType(material) {
   if (material.type) return material.type;
@@ -294,7 +285,8 @@ export default function TaskDetailPage({
   const status = task.status === 'returned' && task.attemptsUsed >= task.maxAttempts
     ? 'needs_help'
     : task.status;
-  const [statusLabel, statusStyle] = STATUS[status] || STATUS.not_started;
+  const statusLabel = STATUS_LABELS[status] || STATUS_LABELS.not_started;
+  const statusStyle = STATUS_STYLES[status] || STATUS_STYLES.not_started;
   const canSubmit = ['in_progress', 'returned'].includes(task.status)
     && task.attemptsUsed < task.maxAttempts;
   const attempts = `${task.attemptsUsed ?? 0} из ${task.maxAttempts ?? '—'}`;
@@ -501,7 +493,7 @@ export default function TaskDetailPage({
                 <article key={submission.id || index} className="rounded-xl border border-[#E5E7EB] p-4 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[#191A1C]">
                     <span>Попытка № {submission.attemptNumber} · {submission.date}</span>
-                    <span className="text-[#6C7382]">{STATUS[submission.verdict]?.[0] || 'На проверке'}</span>
+                    <span className="text-[#6C7382]">{STATUS_LABELS[submission.verdict] || 'На проверке'}</span>
                   </div>
                   {(submission.links?.length ? submission.links : submission.link ? [submission.link] : []).map((link) => (
                     <a key={link} href={link} target="_blank" rel="noreferrer" className="mt-2 block break-all text-[#6C7382] underline">

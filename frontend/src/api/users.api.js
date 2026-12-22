@@ -1,4 +1,4 @@
-import { apiFetch } from './client';
+import { apiFetch, apiJson } from './client';
 
 export function getUsersApi() {
   return apiFetch('/users/');
@@ -17,24 +17,15 @@ export function getProgramDetailsApi(programId) {
 }
 
 export function assignProgramToUserApi(userId, programId) {
-  return apiFetch(`/users/${encodeURIComponent(userId)}/programs`, {
-    method: 'POST',
-    body: JSON.stringify({ program_id: programId }),
-  });
+  return apiJson(`/users/${encodeURIComponent(userId)}/programs`, 'POST', { program_id: programId });
 }
 
 export function updateUserProfileApi(userId, updates) {
-  return apiFetch(`/users/${userId}`, {
-    method: 'PATCH',
-    body: JSON.stringify(updates),
-  });
+  return apiJson(`/users/${userId}`, 'PATCH', updates);
 }
 
 export function assignExpertToUserApi(userId, expertId) {
-  return apiFetch(`/users/${encodeURIComponent(userId)}`, {
-    method: 'PATCH',
-    body: JSON.stringify({ expert_id: expertId }),
-  });
+  return apiJson(`/users/${encodeURIComponent(userId)}`, 'PATCH', { expert_id: expertId });
 }
 
 export function blockUserApi(userId) {
@@ -46,8 +37,5 @@ export function unblockUserApi(userId) {
 }
 
 export function createUserApi(user) {
-  return apiFetch('/users/', {
-    method: 'POST',
-    body: JSON.stringify(user),
-  });
+  return apiJson('/users/', 'POST', user);
 }
