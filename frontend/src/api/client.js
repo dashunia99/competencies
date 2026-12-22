@@ -1,8 +1,13 @@
 const API_BASE = '/api/v1';
+const TOKEN_KEY = 'token';
 
-export const getToken = () => localStorage.getItem('token');
-export const setToken = (token) => localStorage.setItem('token', token);
-export const removeToken = () => localStorage.removeItem('token');
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export const setToken = (token) => localStorage.setItem(TOKEN_KEY, token);
+export const removeToken = () => localStorage.removeItem(TOKEN_KEY);
+
+export function apiJson(endpoint, method, data) {
+  return apiFetch(endpoint, { method, body: JSON.stringify(data) });
+}
 
 async function getErrorMessage(response) {
   let detail;

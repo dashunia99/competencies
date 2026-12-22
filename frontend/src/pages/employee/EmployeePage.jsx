@@ -22,6 +22,8 @@ import ErrorState from '../../components/states/ErrorState';
 import TasksEmptyState from './TasksEmptyState';
 
 const APP_INITIAL_TIME = Date.now();
+const MINUTE_MS = 60_000;
+const elapsedMinutesSince = (startedAt, timestamp) => Math.max(0, Math.round((timestamp - new Date(startedAt).getTime()) / MINUTE_MS));
 const TASK_STATUS_PRIORITY = { returned: 0, needs_help: 1, in_progress: 2, not_started: 3, pending: 4, approved: 5 };
 const createSubmissionId = () => Math.floor(Math.random() * 2_147_483_647) + 1;
 const EMPLOYEE_TABS = ['profile', 'program', 'tasks', 'matrix', 'task_detail', 'task_submission'];
@@ -269,7 +271,7 @@ export default function EmployeePage() {
   }, [navigate, overviewLoaded, page, selectedTask, taskId]);
 
   useEffect(() => {
-    const timerId = window.setInterval(() => setCurrentTimestamp(Date.now()), 60000);
+    const timerId = window.setInterval(() => setCurrentTimestamp(Date.now()), MINUTE_MS);
     return () => window.clearInterval(timerId);
   }, []);
 
@@ -356,7 +358,7 @@ export default function EmployeePage() {
 
       const submittedAt = new Date().toISOString();
       const elapsedMinutes = selectedTask.startedAt
-        ? Math.max(0, Math.round((Date.now() - new Date(selectedTask.startedAt).getTime()) / 60000))
+        ? elapsedMinutesSince(selectedTask.startedAt, Date.now())
         : 0;
       const actualMinutes = (selectedTask.actualMinutes || 0) + elapsedMinutes;
       const newSub = {
@@ -532,7 +534,7 @@ export default function EmployeePage() {
   const getTaskActualMinutes = (task) => {
     if (task.actualMinutes != null) return task.actualMinutes;
     if (task.status === 'in_progress' && task.startedAt) {
-      return Math.max(0, Math.round((currentTimestamp - new Date(task.startedAt).getTime()) / 60000));
+      return elapsedMinutesSince(task.startedAt, currentTimestamp);
     }
     return null;
   };

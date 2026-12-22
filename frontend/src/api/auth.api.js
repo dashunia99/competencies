@@ -1,10 +1,7 @@
-import { apiFetch, removeToken, setToken } from './client';
+import { apiFetch, apiJson, removeToken, setToken } from './client';
 
 export async function loginApi(email, password) {
-  const data = await apiFetch('/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ email, password }),
-  });
+  const data = await apiJson('/auth/login', 'POST', { email, password });
   if (data.access_token) setToken(data.access_token);
   return data;
 }
