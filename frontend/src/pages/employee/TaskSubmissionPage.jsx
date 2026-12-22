@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { ArrowLeft, Check, FileArchive, FileText, Link2, Paperclip, Trash2 } from 'lucide-react';
+import { GRADIENT_STYLE } from '../../constants/ui';
 
 const ANSWER_TYPES = [
   { id: 'link', label: 'Ссылка на PR', Icon: Link2 },
@@ -209,7 +210,7 @@ export default function TaskSubmissionPage({
               type="submit"
               disabled={isSubmitting || isUploading}
               className="rounded-xl px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60"
-              style={{ background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)' }}
+              style={GRADIENT_STYLE}
             >
               {isSubmitting ? 'Отправляем…' : isUploading ? 'Загрузка файлов…' : 'Отправить на проверку'}
             </button>

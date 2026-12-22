@@ -1,17 +1,16 @@
-import { apiFetch } from '../../../api/client.js';
+import { apiFetch, apiJson } from '../../../api/client.js';
 
 // Expert-only additions reuse the existing authenticated client and API contracts.
 export const getSubmission = (id) => apiFetch(`/submissions/${encodeURIComponent(id)}`);
 export const getAssignment = (id) => apiFetch(`/assignments/${encodeURIComponent(id)}`);
-export const createTask = (task) => apiFetch('/content/tasks', { method: 'POST', body: JSON.stringify(task) });
-export const createProgram = (program) => apiFetch('/programs/', { method: 'POST', body: JSON.stringify(program) });
-export const updateProgram = (id, program) => apiFetch(`/programs/${id}`, { method: 'PATCH', body: JSON.stringify(program) });
-export const setProgramItems = (id, items) => apiFetch(`/programs/${id}/items`, {
-  method: 'PUT',
-  body: JSON.stringify({ items: items.map((item, position) => ({
+export const createTask = (task) => apiJson('/content/tasks', 'POST', task);
+export const createProgram = (program) => apiJson('/programs/', 'POST', program);
+export const updateProgram = (id, program) => apiJson(`/programs/${id}`, 'PATCH', program);
+export const setProgramItems = (id, items) => apiJson(`/programs/${id}/items`, 'PUT', {
+  items: items.map((item, position) => ({
     [item.type === 'material' ? 'material_id' : 'task_id']: item.item_id,
     position: position + 1,
-  })) }),
+  })),
 });
 
 export const statusLabels = { on_review: 'На проверке', accepted: 'Принято', returned: 'Возвращено', needs_help: 'Требуется помощь' };

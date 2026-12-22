@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import LoadingState from '../states/LoadingState';
+import { getLandingPage } from '../../constants/navigation';
 
 export default function ProtectedRoute({ allowedRoles, children }) {
   const { loading, role } = useAuth();
@@ -10,8 +11,7 @@ export default function ProtectedRoute({ allowedRoles, children }) {
   }
   if (!role) return <Navigate to="/login" replace />;
   if (allowedRoles && !allowedRoles.includes(role)) {
-    const landingPage = role === 'Администратор' ? '/admin' : role === 'Эксперт' ? '/expert' : '/employee';
-    return <Navigate to={landingPage} replace />;
+    return <Navigate to={getLandingPage(role)} replace />;
   }
 
   return children;

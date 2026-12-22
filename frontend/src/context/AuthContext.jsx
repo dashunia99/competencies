@@ -3,7 +3,7 @@ import { getMeApi, loginApi } from '../api/auth.api';
 import { getToken, removeToken } from '../api/client';
 import { AuthContext } from './AuthContext';
 
-const ALLOWED_ROLES = ['Сотрудник', 'Эксперт', 'Администратор'];
+import { ALLOWED_ROLES } from '../constants/navigation';
 
 function normalizeUser(user) {
   if (!ALLOWED_ROLES.includes(user.role)) {

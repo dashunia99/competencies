@@ -2,12 +2,8 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import webantLogo from '../../assets/webant-logo.svg';
-
-function getLandingPage(role) {
-  if (role === 'Администратор') return '/admin';
-  if (role === 'Эксперт') return '/expert';
-  return '/employee';
-}
+import { getLandingPage } from '../../constants/navigation';
+import { GRADIENT_STYLE } from '../../constants/ui';
 
 export default function LoginPage() {
   const { role, login, error, loading } = useAuth();
@@ -77,7 +73,7 @@ export default function LoginPage() {
             type="submit"
             disabled={isLoggingIn}
             className="mt-1 h-[44px] w-full rounded-xl text-sm font-semibold text-white transition-opacity disabled:opacity-60"
-            style={{ background: 'linear-gradient(90deg, #E60B7B 0%, #F76B15 100%)' }}
+            style={GRADIENT_STYLE}
           >
             {isLoggingIn ? 'Выполняется вход…' : 'Войти в систему'}
           </button>

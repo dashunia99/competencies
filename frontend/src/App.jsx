@@ -8,14 +8,12 @@ import EmployeePage from './pages/employee/EmployeePage';
 import AdminPage from './pages/admin/AdminPage';
 import ExpertPage from './pages/expert/ExpertPage';
 import { useAuth } from './context/useAuth';
+import { getLandingPage } from './constants/navigation';
 
 function AuthenticatedLanding() {
   const { role, loading } = useAuth();
   if (loading) return <LoadingState fullPage description="Проверяем авторизацию…" />;
-  if (role === 'Администратор') return <Navigate to="/admin" replace />;
-  if (role === 'Эксперт') return <Navigate to="/expert" replace />;
-  if (role === 'Сотрудник') return <Navigate to="/employee" replace />;
-  return <Navigate to="/login" replace />;
+  return <Navigate to={getLandingPage(role, '/login')} replace />;
 }
 
 export default function App() {
